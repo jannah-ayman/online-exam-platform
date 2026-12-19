@@ -11,7 +11,7 @@
       <am:Name>MSRB</am:Name>
       <am:Version>15.1.30001.02</am:Version>
     </am:UpdatedBy>
-    <am:LastModifiedTimestamp>2026-12-17T18:42:43.9187679Z</am:LastModifiedTimestamp>
+    <am:LastModifiedTimestamp>2026-12-19T21:55:08.7086643Z</am:LastModifiedTimestamp>
   </am:AuthoringMetadata>
   <df:DefaultFontFamily>Segoe UI</df:DefaultFontFamily>
   <AutoRefresh>0</AutoRefresh>
@@ -36,7 +36,7 @@
           </QueryParameter>
         </QueryParameters>
         <CommandType>StoredProcedure</CommandType>
-        <CommandText>SP_GetInstructorCourses</CommandText>
+        <CommandText>Report.SP_GetInstructorCourses</CommandText>
       </Query>
       <Fields>
         <Field Name="CourseID">
@@ -339,7 +339,7 @@
               </TablixMembers>
             </TablixRowHierarchy>
             <DataSetName>GetInstructorCourses</DataSetName>
-            <Height>1.43333in</Height>
+            <Height>1.43334in</Height>
             <Width>6.38333in</Width>
             <Style>
               <Border>
