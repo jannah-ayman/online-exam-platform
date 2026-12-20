@@ -5,7 +5,7 @@ ITI SQL Server database project: a 15-table online examination database with
 
 ## Contents
 
-- `docs/` — Database Dictionary (final, 20 December 2026).
+- `docs/database-dictionary.pdf` — Database Dictionary (final, 20 December 2026).
 - `Reports/` — six Report Builder reports (.rdl).
 - `ERD.png` and `Relational-Schema.png` — entity-relationship diagram and relational schema.
 - database/backup/ — final database backup (online-examination-system.bak, 20 December 2026) with seeded demo data.
