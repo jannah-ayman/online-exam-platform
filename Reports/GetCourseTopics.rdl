@@ -11,17 +11,17 @@
       <am:Name>MSRB</am:Name>
       <am:Version>15.1.30001.02</am:Version>
     </am:UpdatedBy>
-    <am:LastModifiedTimestamp>2026-12-19T22:20:51.1612569Z</am:LastModifiedTimestamp>
+    <am:LastModifiedTimestamp>2026-12-20T14:25:39.1077048Z</am:LastModifiedTimestamp>
   </am:AuthoringMetadata>
   <df:DefaultFontFamily>Segoe UI</df:DefaultFontFamily>
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
     <DataSource Name="DataSource1">
-      <rd:SecurityType>DataBase</rd:SecurityType>
+      <rd:SecurityType>Integrated</rd:SecurityType>
       <ConnectionProperties>
         <DataProvider>SQL</DataProvider>
-        <ConnectString>Data Source=db87568.public.databaseasp.net,1433;Initial Catalog=db87568</ConnectString>
-        <Prompt>Specify a user name and password for data source DataSource1:</Prompt>
+        <ConnectString>Data Source=.\SQLExpress;Initial Catalog=db87568</ConnectString>
+        <IntegratedSecurity>true</IntegratedSecurity>
       </ConnectionProperties>
       <rd:DataSourceID>18cf23c3-bd12-4cb0-928e-19442cf80417</rd:DataSourceID>
     </DataSource>
@@ -271,8 +271,8 @@
             </TablixRowHierarchy>
             <DataSetName>DataSet1</DataSetName>
             <Top>0.8in</Top>
-            <Height>1.13667in</Height>
-            <Width>6.18333in</Width>
+            <Height>1.13666in</Height>
+            <Width>6.18334in</Width>
             <Style>
               <Border>
                 <Style>None</Style>
@@ -317,7 +317,7 @@
           </Border>
         </Style>
       </Body>
-      <Width>6.18333in</Width>
+      <Width>6.18334in</Width>
       <Page>
         <PageFooter>
           <Height>0.45in</Height>

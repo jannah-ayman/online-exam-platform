@@ -11,17 +11,17 @@
       <am:Name>MSRB</am:Name>
       <am:Version>15.1.30001.02</am:Version>
     </am:UpdatedBy>
-    <am:LastModifiedTimestamp>2026-12-19T21:55:08.7086643Z</am:LastModifiedTimestamp>
+    <am:LastModifiedTimestamp>2026-12-20T14:26:08.2932511Z</am:LastModifiedTimestamp>
   </am:AuthoringMetadata>
   <df:DefaultFontFamily>Segoe UI</df:DefaultFontFamily>
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
     <DataSource Name="DataSource1">
-      <rd:SecurityType>DataBase</rd:SecurityType>
+      <rd:SecurityType>Integrated</rd:SecurityType>
       <ConnectionProperties>
         <DataProvider>SQL</DataProvider>
-        <ConnectString>Data Source=db87568.public.databaseasp.net,1433;Initial Catalog=db87568</ConnectString>
-        <Prompt>Specify a user name and password for data source DataSource1:</Prompt>
+        <ConnectString>Data Source=.\SQLExpress;Initial Catalog=db87568</ConnectString>
+        <IntegratedSecurity>true</IntegratedSecurity>
       </ConnectionProperties>
       <rd:DataSourceID>144c8ff4-2ac1-420a-a77d-66996f6f7af7</rd:DataSourceID>
     </DataSource>
