@@ -5,9 +5,6 @@ ITI SQL Server database project: a 15-table online examination database with
 
 ## Contents
 
-- `database/stored-procedures/` — core stored procedures (exam generation,
-  branch/track registration, exam start, answer submission with automatic
-  correction, correction, and closing unsubmitted exams).
 - `docs/` — Database Dictionary (final, 20 December 2026).
 - `database/backup/` — the database backup (`.bak`) is delivered separately
   with the project submission and is not stored in this public repository,
