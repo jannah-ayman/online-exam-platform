@@ -8,7 +8,7 @@ ITI SQL Server database project: a 15-table online examination database with
 - `docs/` — Database Dictionary (final, 20 December 2026).
 - `Reports/` — six Report Builder reports (.rdl).
 - `ERD.png` and `Relational-Schema.png` — entity-relationship diagram and relational schema.
-- `database/backup/` — the database backup (`.bak`) is delivered separately with the project submission and is not stored in this public repository, because it contains the seeded student/instructor data.
+- database/backup/ — final database backup (online-examination-system.bak, 20 December 2026) with seeded demo data.
 
 ## Business rules
 
