@@ -1,6 +1,5 @@
 # Database backup
 
-The final database backup (`.bak`, taken from the online `db87568` database
-after exam 39 was closed) is delivered separately with the project submission.
-It is intentionally not stored in this public repository because it contains
-the seeded student and instructor data.
+The backup file in this folder is `db87568_custom_20.12.2026_639333617495779031.bak`.
+
+It is a copy of the `db87568` database taken after exam 39 was closed. The data in the backup was generated for testing.
