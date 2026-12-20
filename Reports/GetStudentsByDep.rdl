@@ -36,7 +36,7 @@
           </QueryParameter>
         </QueryParameters>
         <CommandType>StoredProcedure</CommandType>
-        <CommandText>SP_GetStudentByDepartment</CommandText>
+        <CommandText>Report.SP_GetStudentByDepartment</CommandText>
       </Query>
       <Fields>
         <Field Name="StudentID">

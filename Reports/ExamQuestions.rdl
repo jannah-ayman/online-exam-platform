@@ -36,7 +36,7 @@
           </QueryParameter>
         </QueryParameters>
         <CommandType>StoredProcedure</CommandType>
-        <CommandText>SP_GetExamQuestions</CommandText>
+        <CommandText>Report.SP_GetExamQuestions</CommandText>
       </Query>
       <Fields>
         <Field Name="QuestionID">
@@ -45,7 +45,7 @@
         </Field>
         <Field Name="Question_Text">
           <rd:TypeName>System.String</rd:TypeName>
-          <DataField>Question Text</DataField>
+          <DataField>QuestionText</DataField>
         </Field>
         <Field Name="ChoiceNo">
           <rd:TypeName>System.Int32</rd:TypeName>
@@ -53,7 +53,7 @@
         </Field>
         <Field Name="Choice_Text">
           <rd:TypeName>System.String</rd:TypeName>
-          <DataField>Choice Text</DataField>
+          <DataField>ChoiceText</DataField>
         </Field>
       </Fields>
     </DataSet>

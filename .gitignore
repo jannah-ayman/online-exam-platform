@@ -1,1 +1,4 @@
 Examination system(Project)_9M.doc
+
+# Full generate-scripts include data (INSERTs, hashed passwords, server paths).
+final_sc*.sql
