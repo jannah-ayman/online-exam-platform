@@ -1,7 +1,4 @@
 Examination system(Project)_9M.doc
-# Database backups contain seeded student/instructor data.
-# Keep them out of this public repository; deliver the .bak separately.
-*.bak
 
 # Full generate-scripts include data (INSERTs, hashed passwords, server paths).
 final_sc*.sql
