@@ -90,8 +90,8 @@ older version.
 
 ## Contributors
 
-- Jannah Ayman
-- Mennatallah Ramadan
-- Caroline Atef
-- Ahmed Gamal
-- Osama Rafat
+- [Jannah Ayman](https://github.com/jannah-ayman)
+- [Mennatallah Ramadan](https://github.com/mennaramadan00)
+- [Caroline Atef](https://github.com/caroline-atef-maged)
+- [Ahmed Gamal](https://github.com/AGA7474)
+- [Osama Rafat](https://github.com/OsamaRafat100)
