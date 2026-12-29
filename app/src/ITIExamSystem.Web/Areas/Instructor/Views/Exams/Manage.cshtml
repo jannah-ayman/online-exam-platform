@@ -1,0 +1,48 @@
+@using System.Globalization
+@model ExamManageViewModel
+@{
+    ViewData["Title"] = $"Exam #{Model.Exam.ExamID}";
+}
+
+<div class="page-header">
+    <div>
+        <h1>@Model.Exam.CourseName, exam #@Model.Exam.ExamID</h1>
+        <p class="page-subtitle">
+            <span class="badge @(Model.Exam.Type == "Corrective" ? "badge-warning" : "badge-primary")">@Model.Exam.Type</span>
+            <partial name="_ExamStateBadge" model="Model.Exam.GetState(Model.ServerNow)" />
+            <span class="nowrap">@Model.Exam.Start_Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</span> to
+            <span class="nowrap">@Model.Exam.End_Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</span>,
+            @Model.Exam.Duration minutes, @Model.ExamQuestions.Count questions (@Model.Exam.TotalExamPoints pts)
+        </p>
+    </div>
+    <div class="inline-actions no-print">
+        <a asp-action="Index" class="btn btn-quiet">Back to exams</a>
+        <a asp-action="ExportRosterCsv" asp-route-examId="@Model.Exam.ExamID" class="btn btn-outline">Export grades (CSV)</a>
+        @if (!Model.IsLocked)
+        {
+            <form asp-action="Delete" method="post" data-confirm="Delete exam #@Model.Exam.ExamID? An exam that has enrolled students cannot be deleted.">
+                <input type="hidden" name="examId" value="@Model.Exam.ExamID" />
+                <button type="submit" class="btn btn-danger">Delete exam</button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (Model.IsLocked)
+{
+    <div class="alert alert-warning no-print" role="status">This exam has started, so its questions and schedule can no longer change.</div>
+    @if (Model.ServerNow < Model.Exam.End_Date || Model.HasPendingUnsubmittedAttempts)
+    {
+        <partial name="_ExamEnrollment" />
+    }
+    <partial name="_ExamResults" model="Model.Analytics" />
+    <partial name="_ExamRoster" />
+    <partial name="_ExamQuestions" />
+}
+else
+{
+    <partial name="_ExamEnrollment" />
+    <partial name="_ExamQuestions" />
+    <partial name="_ExamSchedule" />
+    <partial name="_ExamRoster" />
+}

@@ -1,0 +1,77 @@
+@using System.Globalization
+@model ExamManageViewModel
+
+<section class="card-surface" id="roster">
+    <div class="card-header-row">
+        <h2>Enrolled students (@Model.RosterPage.TotalCount)</h2>
+    </div>
+
+    <form method="get" class="filter-toolbar filter-bar no-print">
+        <label for="mngRosterSearch" class="sr-only">Search name or number</label>
+        <input id="mngRosterSearch" name="rosterSearch" value="@Model.RosterSearch" class="form-control" placeholder="Search name or number…" />
+
+        <label for="mngRosterFilter" class="sr-only">Filter roster by attempt status</label>
+        <select id="mngRosterFilter" name="rosterFilter" class="form-select">
+            <option value="">All students</option>
+            <option value="submitted" selected="@(Model.RosterFilter == "submitted")">Submitted</option>
+            <option value="inprogress" selected="@(Model.RosterFilter == "inprogress")">In progress</option>
+            <option value="notstarted" selected="@(Model.RosterFilter == "notstarted")">Not started</option>
+            <option value="passed" selected="@(Model.RosterFilter == "passed")">Passed (&ge; 60%)</option>
+            <option value="failed" selected="@(Model.RosterFilter == "failed")">Failed (&lt; 60%)</option>
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a asp-action="Manage" asp-route-id="@Model.Exam.ExamID" class="btn btn-quiet btn-sm">Clear</a>
+    </form>
+
+    @if (Model.Roster.Count == 0)
+    {
+        <p class="empty-state">@(Model.RosterSearch is null && Model.RosterFilter is null ? "No students enrolled yet. Enroll a group once the exam has questions." : "No student matches these filters. Clear them to see everyone.")</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Started</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Grade</th>
+                        <th scope="col" class="no-print">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Roster)
+                    {
+                        <tr>
+                            <td><div class="person"><span class="avatar" aria-hidden="true">@Icons.Initials(r.StudentName)</span><span><strong>@r.StudentName</strong> (#@r.StudentID)</span></div></td>
+                            <td><span class="badge badge-neutral">@r.StudentStatus</span></td>
+                            <td class="nowrap">@(r.StartTime?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "—")</td>
+                            <td class="nowrap">@(r.SubmitTime?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "—")</td>
+                            <td><partial name="_GradeBadge" model="r" /></td>
+                            <td class="no-print">
+                                @if (r.SubmitTime.HasValue)
+                                {
+                                    <div class="inline-actions">
+                                        <a asp-action="StudentPaper" asp-route-examId="@Model.Exam.ExamID" asp-route-studentId="@r.StudentID" class="btn btn-outline btn-sm">View answers</a>
+                                        <form asp-action="RecalculateGrade" method="post" data-confirm="Recalculate the grade of @r.StudentName?">
+                                            <input type="hidden" name="examId" value="@Model.Exam.ExamID" />
+                                            <input type="hidden" name="studentId" value="@r.StudentID" />
+                                            <button type="submit" class="btn btn-outline btn-sm">Recalculate</button>
+                                        </form>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Not submitted</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="Model.RosterPage" />
+    }
+</section>

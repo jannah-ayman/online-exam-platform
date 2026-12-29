@@ -1,0 +1,17 @@
+@{
+    // A decorative answer sheet: one marked choice per question
+    int[] marked = [1, 3, 0, 2, 1, 0, 3];
+}
+<div class="sheet-art" aria-hidden="true">
+    <div class="sheet-head"><span></span><span></span></div>
+    @for (int q = 0; q < marked.Length; q++)
+    {
+        <div class="sheet-row">
+            <span>@(q + 1)</span>
+            @for (int c = 0; c < 4; c++)
+            {
+                <i class="@(c == marked[q] ? "on" : null)">@("ABCD"[c])</i>
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,328 @@
+@using System.Globalization
+@model ReportsHubViewModel
+@{
+    ViewData["Title"] = "Reports";
+
+    // Who or what the report is about, so its heading and its empty message can say so
+    string track = Model.Tracks.FirstOrDefault(t => t.TrackID == Model.TrackId)?.TrackName ?? "this track";
+    string student = Model.Students.FirstOrDefault(s => s.StudentID == Model.StudentId)?.FullName ?? "this student";
+    string instructor = Model.Instructors.FirstOrDefault(i => i.InstructorID == Model.InstructorId)?.FullName ?? "this instructor";
+    string course = Model.Courses.FirstOrDefault(c => c.CourseID == Model.CourseId)?.Name ?? "this course";
+    string exam = Model.Exams.FirstOrDefault(e => e.ExamID == Model.ExamId) is { } chosen ? $"exam #{chosen.ExamID} {chosen.CourseName}" : "this exam";
+
+    string Count(int n, string noun) => $"{n} {noun}{(n == 1 ? "" : "s")}";
+    var (heading, count) = Model.ActiveReport switch
+    {
+        "student-grades" => ($"Grades of {student}", Count(Model.StudentGrades.Count, "exam")),
+        "instructor-courses" => ($"Courses taught by {instructor}", Count(Model.InstructorCourses.Count, "course")),
+        "course-topics" => ($"Topics of {course}", Count(Model.CourseTopics.Count, "topic")),
+        "exam-questions" => ($"Questions of {exam}", Count(Model.ExamPaperQuestions.Count, "question")),
+        "student-answers" => ($"Answers of {student}, {exam}", $"{Model.StudentExamAnswers.Count(a => a.ChoiceNo.HasValue)} of {Model.StudentExamAnswers.Count} answered"),
+        _ => ($"Students of {track}", Count(Model.DeptStudents.Count, "student"))
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1>Reports</h1>
+        <p class="page-subtitle">Choose from the list and its report opens below, ready to print or export.</p>
+    </div>
+    <div class="inline-actions no-print">
+        <button type="button" data-print class="btn btn-outline">Print or save as PDF</button>
+        <a asp-action="ExportCsv"
+           asp-route-report="@Model.ActiveReport"
+           asp-route-trackId="@Model.TrackId"
+           asp-route-studentId="@Model.StudentId"
+           asp-route-instructorId="@Model.InstructorId"
+           asp-route-courseId="@Model.CourseId"
+           asp-route-examId="@Model.ExamId"
+           class="btn btn-primary">Export CSV</a>
+    </div>
+</div>
+
+<nav class="tabs no-print" aria-label="Reports">
+    <a asp-action="Index" asp-route-report="dept-students" asp-route-trackId="@Model.TrackId" aria-current="@(Model.ActiveReport == "dept-students" ? "page" : null)">Students by track</a>
+    <a asp-action="Index" asp-route-report="student-grades" asp-route-studentId="@Model.StudentId" aria-current="@(Model.ActiveReport == "student-grades" ? "page" : null)">Student grades</a>
+    <a asp-action="Index" asp-route-report="instructor-courses" asp-route-instructorId="@Model.InstructorId" aria-current="@(Model.ActiveReport == "instructor-courses" ? "page" : null)">Instructor courses</a>
+    <a asp-action="Index" asp-route-report="course-topics" asp-route-courseId="@Model.CourseId" aria-current="@(Model.ActiveReport == "course-topics" ? "page" : null)">Course topics</a>
+    <a asp-action="Index" asp-route-report="exam-questions" asp-route-examId="@Model.ExamId" aria-current="@(Model.ActiveReport == "exam-questions" ? "page" : null)">Exam questions</a>
+    <a asp-action="Index" asp-route-report="student-answers" asp-route-studentId="@Model.StudentId" asp-route-examId="@Model.ExamId" aria-current="@(Model.ActiveReport == "student-answers" ? "page" : null)">Student answers</a>
+</nav>
+
+<section class="card-surface no-print">
+    <form method="get" class="grid-form filter-bar" data-auto-submit>
+        <input type="hidden" name="report" value="@Model.ActiveReport" />
+
+        @if (Model.ActiveReport == "dept-students")
+        {
+            <div class="form-group">
+                <label class="form-label" for="repTrackId">Track</label>
+                <select id="repTrackId" name="trackId" class="form-select">
+                    @foreach (var t in Model.Tracks)
+                    {
+                        <option value="@t.TrackID" selected="@(Model.TrackId == t.TrackID)">@t.TrackName</option>
+                    }
+                </select>
+            </div>
+        }
+        @if (Model.ActiveReport is "student-grades" or "student-answers")
+        {
+            <div class="form-group">
+                <label class="form-label" for="repStudentId">Student</label>
+                <select id="repStudentId" name="studentId" class="form-select">
+                    @foreach (var s in Model.Students)
+                    {
+                        <option value="@s.StudentID" selected="@(Model.StudentId == s.StudentID)">#@s.StudentID @s.FullName (@s.TrackName)</option>
+                    }
+                </select>
+            </div>
+        }
+        @if (Model.ActiveReport == "instructor-courses")
+        {
+            <div class="form-group">
+                <label class="form-label" for="repInstructorId">Instructor</label>
+                <select id="repInstructorId" name="instructorId" class="form-select">
+                    @foreach (var i in Model.Instructors)
+                    {
+                        <option value="@i.InstructorID" selected="@(Model.InstructorId == i.InstructorID)">#@i.InstructorID @i.FullName</option>
+                    }
+                </select>
+            </div>
+        }
+        @if (Model.ActiveReport == "course-topics")
+        {
+            <div class="form-group">
+                <label class="form-label" for="repCourseId">Course</label>
+                <select id="repCourseId" name="courseId" class="form-select">
+                    @foreach (var c in Model.Courses)
+                    {
+                        <option value="@c.CourseID" selected="@(Model.CourseId == c.CourseID)">@c.Name</option>
+                    }
+                </select>
+            </div>
+        }
+        @if (Model.ActiveReport is "exam-questions" or "student-answers")
+        {
+            <div class="form-group">
+                <label class="form-label" for="repExamId">Exam</label>
+                <select id="repExamId" name="examId" class="form-select">
+                    @foreach (var e in Model.Exams)
+                    {
+                        <option value="@e.ExamID" selected="@(Model.ExamId == e.ExamID)">Exam #@e.ExamID @e.CourseName (@e.Type)</option>
+                    }
+                </select>
+            </div>
+        }
+
+        <button type="submit" class="btn btn-primary">Show report</button>
+    </form>
+</section>
+
+@{
+    bool showTableSearch = Model.ActiveReport switch
+    {
+        "dept-students" => Model.DeptStudents.Count > 0,
+        "student-grades" => Model.StudentGrades.Count > 0,
+        "instructor-courses" => Model.InstructorCourses.Count > 0,
+        "course-topics" => Model.CourseTopics.Count > 0,
+        "student-answers" => Model.StudentExamAnswers.Count > 0,
+        _ => false
+    };
+}
+<section class="card-surface report-result" id="reportResultCard">
+    <div class="card-header-row">
+        <div>
+            <h2>@heading</h2>
+            <p class="page-subtitle">@count, as of @DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)</p>
+        </div>
+        @if (showTableSearch)
+        {
+            <div class="inline-actions no-print">
+                <label for="reportQuickSearch" class="sr-only">Search in this report</label>
+                <input id="reportQuickSearch" type="search" class="form-control" placeholder="Search in this report…" data-table-search="#reportResultCard .data-table" />
+            </div>
+        }
+    </div>
+
+    @if (Model.ActiveReport == "dept-students")
+    {
+        @if (Model.DeptStudents.Count == 0)
+        {
+            <p class="empty-state">Nobody is enrolled in @track yet. Choose another track.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Student</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Phone</th>
+                            <th scope="col">University and faculty</th>
+                            <th scope="col">GPA</th>
+                            <th scope="col">Branch</th>
+                            <th scope="col">Track</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.DeptStudents)
+                        {
+                            <tr>
+                                <td>#@r.StudentID</td>
+                                <td><strong>@r.Name</strong></td>
+                                <td>@r.Email</td>
+                                <td>@r.Phone</td>
+                                <td>@r.University<br /><small>@r.Faculty</small></td>
+                                <td>@r.GPA.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                                <td>@r.Branch</td>
+                                <td>@r.TrackName</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+    else if (Model.ActiveReport == "student-grades")
+    {
+        @if (Model.StudentGrades.Count == 0)
+        {
+            <p class="empty-state">@student is not registered for any exam yet.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Student</th>
+                            <th scope="col">Course</th>
+                            <th scope="col">Grade</th>
+                            <th scope="col">Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.StudentGrades)
+                        {
+                            bool parsed = InputValidators.TryParseInvariantGrade(r.Grade, out decimal gVal);
+                            <tr>
+                                <td><strong>@r.StudentName</strong></td>
+                                <td>@r.Name</td>
+                                <td><strong>@(parsed ? $"{gVal.ToString("0.00", CultureInfo.InvariantCulture)}%" : r.Grade)</strong></td>
+                                <td>
+                                    @if (!parsed)
+                                    {
+                                        <span class="badge badge-neutral">@r.Grade</span>
+                                    }
+                                    else if (gVal >= AcademicRules.PassingGrade)
+                                    {
+                                        <span class="badge badge-success">Pass</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-danger">Fail (can take a corrective exam)</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+    else if (Model.ActiveReport == "instructor-courses")
+    {
+        @if (Model.InstructorCourses.Count == 0)
+        {
+            <p class="empty-state">No course is assigned to @instructor yet.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Course</th>
+                            <th scope="col">Students</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.InstructorCourses)
+                        {
+                            <tr>
+                                <td>#@r.CourseID</td>
+                                <td><strong>@r.Name</strong></td>
+                                <td>@r.NumberOfStudents</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+    else if (Model.ActiveReport == "course-topics")
+    {
+        @if (Model.CourseTopics.Count == 0)
+        {
+            <p class="empty-state">@course has no topics yet.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Topic</th>
+                            <th scope="col">Course</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.CourseTopics)
+                        {
+                            <tr>
+                                <td>#@r.TopicID</td>
+                                <td dir="auto"><strong>@r.Name</strong></td>
+                                <td>@r.CourseName</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+    else if (Model.ActiveReport == "exam-questions")
+    {
+        @if (Model.ExamPaperQuestions.Count == 0)
+        {
+            <p class="empty-state">This exam has no questions yet.</p>
+        }
+        else
+        {
+            @for (int i = 0; i < Model.ExamPaperQuestions.Count; i++)
+            {
+                var q = Model.ExamPaperQuestions[i];
+                <div class="paper-question">
+                    <p dir="auto" class="question-text">Q@(i + 1). @q.QuestionText</p>
+                    <ul class="choice-list">
+                        @foreach (var c in q.Choices)
+                        {
+                            <li dir="auto">(@c.ChoiceNo) @c.ChoiceText</li>
+                        }
+                    </ul>
+                </div>
+            }
+        }
+    }
+    else if (Model.ActiveReport == "student-answers")
+    {
+        @if (Model.StudentExamAnswers.Count > 0 && Model.StudentExamAnswers.All(a => !a.ChoiceNo.HasValue))
+        {
+            <div class="alert alert-warning" role="status">@student has no saved answers in this exam, so every question shows as not answered.</div>
+        }
+        <partial name="_AnswerSheet" model="Model.StudentExamAnswers" />
+    }
+</section>

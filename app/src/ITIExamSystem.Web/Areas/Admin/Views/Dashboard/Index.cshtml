@@ -1,0 +1,74 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="page-subtitle">ITI at a glance: @Model.ActiveStudentsCount active students in @Model.TracksCount tracks.</p>
+    </div>
+    <div class="inline-actions">
+        <a asp-action="Index" asp-controller="Reports" class="btn btn-primary">Reports</a>
+    </div>
+</div>
+
+<section class="kpi-grid" aria-label="Totals">
+    <div class="kpi-card">
+        <span class="kpi-icon tint-navy">@Icons.Svg("building")</span>
+        <span class="kpi-label">Branches</span>
+        <span class="kpi-value">@Model.BranchesCount</span>
+        <a asp-controller="Branches" asp-action="Index" class="kpi-meta kpi-link">Manage branches</a>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-violet">@Icons.Svg("layers")</span>
+        <span class="kpi-label">Tracks</span>
+        <span class="kpi-value">@Model.TracksCount</span>
+        <a asp-controller="Tracks" asp-action="Index" class="kpi-meta kpi-link">Manage tracks</a>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-sky">@Icons.Svg("book")</span>
+        <span class="kpi-label">Courses</span>
+        <span class="kpi-value">@Model.CoursesCount</span>
+        <a asp-controller="Courses" asp-action="Index" class="kpi-meta kpi-link">Manage courses</a>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-crimson">@Icons.Svg("people")</span>
+        <span class="kpi-label">Instructors</span>
+        <span class="kpi-value">@Model.InstructorsCount</span>
+        <a asp-controller="Instructors" asp-action="Index" class="kpi-meta kpi-link">Manage instructors</a>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-green">@Icons.Svg("graduate")</span>
+        <span class="kpi-label">Active students</span>
+        <span class="kpi-value">@Model.ActiveStudentsCount</span>
+        <span class="kpi-meta">@Model.GraduatedStudentsCount graduated, @Model.SuspendedStudentsCount suspended</span>
+        <a asp-controller="Students" asp-action="Index" class="kpi-meta kpi-link">Manage students</a>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-amber">@Icons.Svg("calendar")</span>
+        <span class="kpi-label">Exams</span>
+        <span class="kpi-value">@Model.ExamsCount</span>
+        <a asp-controller="Exams" asp-action="Index" class="kpi-meta kpi-link">See results</a>
+    </div>
+</section>
+
+@if (Model.StudentsByTrack.Count > 0)
+{
+    <section class="card-surface">
+        <div class="card-header-row">
+            <h2>Active students by track</h2>
+            <a asp-controller="Reports" asp-action="Index" asp-route-report="dept-students" class="btn btn-outline btn-sm">Full report</a>
+        </div>
+        <ul class="bar-list">
+            @foreach (var (track, count) in Model.StudentsByTrack)
+            {
+                <li>
+                    <span>@track</span>
+                    <progress max="@Model.StudentsByTrack[0].Students" value="@count" aria-hidden="true"></progress>
+                    <strong>@count</strong>
+                </li>
+            }
+        </ul>
+    </section>
+}

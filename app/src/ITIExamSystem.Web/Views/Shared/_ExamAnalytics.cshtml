@@ -1,0 +1,64 @@
+@using System.Globalization
+@model ExamAnalyticsSummary
+@{
+    decimal denom = Model.GradedCount > 0 ? Model.GradedCount : 1m;
+    string BarWidth(int count) => Math.Round(count * 100m / denom, 1, MidpointRounding.AwayFromZero).ToString("0.0", CultureInfo.InvariantCulture);
+}
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <span class="kpi-icon tint-navy">@Icons.Svg("people")</span>
+        <span class="kpi-label">Attendance</span>
+        <span class="kpi-value">@Model.AttendanceRate.ToString("0.0", CultureInfo.InvariantCulture)%</span>
+        <progress max="100" value="@Model.AttendanceRate.ToString("0.0", CultureInfo.InvariantCulture)" aria-hidden="true"></progress>
+        <span class="kpi-meta">@Model.StartedCount of @Model.TotalRegistered opened it@(Model.AbsentClosedCount > 0 ? $", {Model.AbsentClosedCount} absent" : "")</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-green">@Icons.Svg("check")</span>
+        <span class="kpi-label">Pass rate</span>
+        <span class="kpi-value">@Model.PassRate.ToString("0.0", CultureInfo.InvariantCulture)%</span>
+        <progress max="100" value="@Model.PassRate.ToString("0.0", CultureInfo.InvariantCulture)" aria-hidden="true"></progress>
+        <span class="kpi-meta">@Model.PassedCount of @Model.GradedCount graded (@Model.RegisteredPassRate.ToString("0.0", CultureInfo.InvariantCulture)% of all registered)</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-sky">@Icons.Svg("chart")</span>
+        <span class="kpi-label">Average grade</span>
+        <span class="kpi-value">@Model.AverageGrade.ToString("0.0", CultureInfo.InvariantCulture)%</span>
+        <span class="kpi-meta">Highest @Model.HighestGrade.ToString("0.0", CultureInfo.InvariantCulture)%, lowest @Model.LowestGrade.ToString("0.0", CultureInfo.InvariantCulture)%</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-amber">@Icons.Svg("calendar")</span>
+        <span class="kpi-label">Submitted</span>
+        <span class="kpi-value">@Model.SubmittedCount / @Model.TotalRegistered</span>
+        <span class="kpi-meta">@Model.GradedCount graded</span>
+    </div>
+</div>
+
+<h3>Grade distribution</h3>
+<div class="analytics-bars">
+    <div class="analytics-bar-row">
+        <strong>Excellent (&ge; 85%)</strong>
+        <div class="analytics-bar-track"><div class="analytics-bar-fill fill-excellent" style="width:@BarWidth(Model.ExcellentCount)%;"></div></div>
+        <span>@Model.ExcellentCount students</span>
+    </div>
+    <div class="analytics-bar-row">
+        <strong>Very good (75–84%)</strong>
+        <div class="analytics-bar-track"><div class="analytics-bar-fill fill-verygood" style="width:@BarWidth(Model.VeryGoodCount)%;"></div></div>
+        <span>@Model.VeryGoodCount students</span>
+    </div>
+    <div class="analytics-bar-row">
+        <strong>Good (65–74%)</strong>
+        <div class="analytics-bar-track"><div class="analytics-bar-fill fill-good" style="width:@BarWidth(Model.GoodCount)%;"></div></div>
+        <span>@Model.GoodCount students</span>
+    </div>
+    <div class="analytics-bar-row">
+        <strong>Pass (60–64%)</strong>
+        <div class="analytics-bar-track"><div class="analytics-bar-fill fill-pass" style="width:@BarWidth(Model.PassCount)%;"></div></div>
+        <span>@Model.PassCount students</span>
+    </div>
+    <div class="analytics-bar-row">
+        <strong>Fail (&lt; 60%)</strong>
+        <div class="analytics-bar-track"><div class="analytics-bar-fill fill-fail" style="width:@BarWidth(Model.FailCount)%;"></div></div>
+        <span>@Model.FailCount students</span>
+    </div>
+</div>

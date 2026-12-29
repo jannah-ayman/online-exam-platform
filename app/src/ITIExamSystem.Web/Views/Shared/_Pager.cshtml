@@ -1,0 +1,31 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.WebUtilities
+@model PageInfo
+@functions {
+    // Same page and filters, another page number. cloneId opens the copy dialog once, so it is not a filter.
+    string LinkTo(int page)
+    {
+        var query = Context.Request.Query
+            .Where(p => p.Key is not ("pageNo" or "cloneId"))
+            .ToDictionary(p => p.Key, p => (string?)p.Value.ToString());
+        query["pageNo"] = page.ToString(CultureInfo.InvariantCulture);
+        string url = QueryHelpers.AddQueryString(Context.Request.PathBase + Context.Request.Path, query);
+        return Model.Anchor is null ? url : $"{url}#{Model.Anchor}";
+    }
+}
+@if (Model.TotalPages > 1)
+{
+    int first = (Model.Page - 1) * Paging.PageSize + 1;
+    int last = Math.Min(Model.Page * Paging.PageSize, Model.TotalCount);
+    <nav class="pager no-print" aria-label="Pages">
+        @if (Model.Page > 1)
+        {
+            <a href="@LinkTo(Model.Page - 1)" rel="prev" class="btn btn-outline btn-sm">Previous</a>
+        }
+        <span>@first–@last of @Model.TotalCount</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a href="@LinkTo(Model.Page + 1)" rel="next" class="btn btn-outline btn-sm">Next</a>
+        }
+    </nav>
+}

@@ -1,0 +1,329 @@
+@using System.Text.Json
+@model InstructorsPageViewModel
+@{
+    ViewData["Title"] = "Instructors";
+    string branchMapJson = JsonSerializer.Serialize(Model.BranchTracks.Select(x => new { b = x.BranchID, t = x.TrackID }));
+}
+
+<div class="page-header">
+    <div>
+        <h1>Instructors</h1>
+        <p class="page-subtitle">@(Model.ShowAssignments ? "Who teaches each course in each branch and track." : "Instructor accounts with their home branch and track.")</p>
+    </div>
+    <div class="inline-actions no-print">
+        @if (Model.ShowAssignments)
+        {
+            <button type="button" class="btn btn-primary" data-dialog="assignmentDialog"
+                    data-values="@JsonSerializer.Serialize(new { branchId = Model.FilterBranchId, trackId = Model.FilterTrackId, instructorId = Model.FilterAssignmentInstructorId })">Assign a course</button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary" data-dialog="instructorDialog">Add instructor</button>
+        }
+    </div>
+</div>
+
+<nav class="tabs" aria-label="Instructor sections">
+    <a asp-action="Index" aria-current="@(Model.ShowAssignments ? null : "page")">Instructors</a>
+    <a asp-action="Index" asp-route-tab="assignments" aria-current="@(Model.ShowAssignments ? "page" : null)">Teaching assignments</a>
+</nav>
+
+@if (!Model.ShowAssignments)
+{
+<section class="card-surface">
+    <form method="get" class="filter-toolbar filter-bar">
+        <label for="insFilterSearch" class="sr-only">Search name, email, phone</label>
+        <input id="insFilterSearch" name="q" type="search" value="@Model.SearchQuery" class="form-control" placeholder="Search name, email, phone…" data-table-search="#instructorsTable" />
+
+        <label for="insFilterBranch" class="sr-only">Filter by branch</label>
+        <select id="insFilterBranch" name="branchId" class="form-select">
+            <option value="">All branches</option>
+            @foreach (var b in Model.Branches)
+            {
+                <option value="@b.BranchID" selected="@(Model.FilterBranchId == b.BranchID)">@b.Name</option>
+            }
+        </select>
+
+        <label for="insFilterTrack" class="sr-only">Filter by track</label>
+        <select id="insFilterTrack" name="trackId" class="form-select">
+            <option value="">All tracks</option>
+            @foreach (var t in Model.Tracks)
+            {
+                <option value="@t.TrackID" selected="@(Model.FilterTrackId == t.TrackID)">@t.TrackName</option>
+            }
+        </select>
+
+        <label for="insFilterGender" class="sr-only">Filter by gender</label>
+        <select id="insFilterGender" name="gender" class="form-select">
+            <option value="">Any gender</option>
+            <option value="Male" selected="@(Model.FilterGender == "Male")">Male</option>
+            <option value="Female" selected="@(Model.FilterGender == "Female")">Female</option>
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a asp-action="Index" class="btn btn-quiet btn-sm">Clear</a>
+    </form>
+
+    @if (Model.Instructors.Count == 0)
+    {
+        <p class="empty-state">No instructors here. Use “Add instructor”, or clear the filters.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table" id="instructorsTable">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Instructor</th>
+                        <th scope="col">Contact</th>
+                        <th scope="col">Gender</th>
+                        <th scope="col">Branch and track</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ins in Model.Instructors)
+                    {
+                        <tr>
+                            <td>#@ins.InstructorID</td>
+                            <td><div class="person"><span class="avatar" aria-hidden="true">@Icons.Initials(ins.FullName)</span><strong>@ins.FullName</strong></div></td>
+                            <td>@ins.Email<br /><small>@ins.Phone</small></td>
+                            <td>@(string.IsNullOrWhiteSpace(ins.Gender) ? "—" : ins.Gender)</td>
+                            <td>@ins.BranchName<br /><small>@ins.TrackName</small></td>
+                            <td>
+                                <div class="inline-actions">
+                                    <a asp-action="Index" asp-route-tab="assignments" asp-route-assignInstructorId="@ins.InstructorID" class="btn btn-outline btn-sm">Courses</a>
+                                    <button type="button" class="btn btn-outline btn-sm" data-dialog="instructorDialog" data-mode="edit"
+                                            data-values="@JsonSerializer.Serialize(new { instructorId = ins.InstructorID, firstName = ins.FirstName, lastName = ins.LastName, email = ins.Email,
+                                                phone = ins.Phone, branchId = ins.BranchID, trackId = ins.TrackID, gender = ins.Gender })">Edit</button>
+                                    <form asp-action="Delete" method="post" data-confirm="Delete instructor '@ins.FullName'? Their courses must be given to someone else first.">
+                                        <input type="hidden" name="instructorId" value="@ins.InstructorID" />
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<dialog id="instructorDialog" class="editor-dialog" aria-labelledby="instructorDialogTitle"
+        data-add-title="Add instructor" data-add-url="@Url.Action("Create")"
+        data-edit-title="Edit instructor" data-edit-url="@Url.Action("Edit")">
+    <form asp-action="Create" method="post">
+        <input type="hidden" name="instructorId" />
+        <div class="dialog-header">
+            <h2 id="instructorDialogTitle">Add instructor</h2>
+            <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+        </div>
+        <div class="grid-form">
+            <div class="form-group">
+                <label class="form-label" for="insFirst">First name</label>
+                <input id="insFirst" name="firstName" class="form-control" required maxlength="50" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="insLast">Last name</label>
+                <input id="insLast" name="lastName" class="form-control" required maxlength="50" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="insEmail">Email</label>
+                <input id="insEmail" name="email" class="form-control" type="email" spellcheck="false" autocomplete="off" required maxlength="150" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="insPhone">Phone</label>
+                <input id="insPhone" name="phone" class="form-control" type="tel" required maxlength="20" placeholder="010xxxxxxxx" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="insBranch">Branch</label>
+                <select id="insBranch" name="branchId" class="form-select" required>
+                    <option value="">Choose…</option>
+                    @foreach (var b in Model.Branches)
+                    {
+                        <option value="@b.BranchID">@b.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="insTrack">Track</label>
+                <select id="insTrack" name="trackId" class="form-select" required
+                        data-branch-source="insBranch" data-branch-map="@branchMapJson">
+                    <option value="">Choose…</option>
+                    @foreach (var t in Model.Tracks)
+                    {
+                        <option value="@t.TrackID">@t.TrackName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="insGender">Gender</label>
+                <select id="insGender" name="gender" class="form-select">
+                    <option value="">Not specified</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                </select>
+            </div>
+            <div class="form-group" data-only="add">
+                <label class="form-label" for="insPassword">First password</label>
+                <input id="insPassword" name="password" class="form-control" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+            </div>
+            <div class="form-group" data-only="edit">
+                <label class="form-label" for="insNewPassword">New password (optional)</label>
+                <input id="insNewPassword" name="newPassword" class="form-control" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Leave blank to keep it" />
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary">Add instructor</button>
+        </div>
+    </form>
+</dialog>
+}
+else
+{
+    string courseMapJson = JsonSerializer.Serialize(Model.CourseTracks.Select(x => new { t = x.TrackID, c = x.CourseID }));
+<section class="card-surface">
+    <form method="get" class="filter-toolbar filter-bar">
+        <input type="hidden" name="tab" value="assignments" />
+        <label for="assignSearchInput" class="sr-only">Search instructor or course</label>
+        <input id="assignSearchInput" name="q" type="search" value="@Model.SearchQuery" class="form-control" placeholder="Search instructor or course…" />
+
+        <label for="assignFilterBranch" class="sr-only">Filter by branch</label>
+        <select id="assignFilterBranch" name="branchId" class="form-select">
+            <option value="">All branches</option>
+            @foreach (var b in Model.Branches)
+            {
+                <option value="@b.BranchID" selected="@(Model.FilterBranchId == b.BranchID)">@b.Name</option>
+            }
+        </select>
+
+        <label for="assignFilterTrack" class="sr-only">Filter by track</label>
+        <select id="assignFilterTrack" name="trackId" class="form-select">
+            <option value="">All tracks</option>
+            @foreach (var t in Model.Tracks)
+            {
+                <option value="@t.TrackID" selected="@(Model.FilterTrackId == t.TrackID)">@t.TrackName</option>
+            }
+        </select>
+
+        <label for="assignFilterInstructor" class="sr-only">Filter by instructor</label>
+        <select id="assignFilterInstructor" name="assignInstructorId" class="form-select">
+            <option value="">All instructors</option>
+            @foreach (var i in Model.Instructors)
+            {
+                <option value="@i.InstructorID" selected="@(Model.FilterAssignmentInstructorId == i.InstructorID)">@i.FullName</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a asp-action="Index" asp-route-tab="assignments" class="btn btn-quiet btn-sm">Clear</a>
+    </form>
+
+    @if (Model.Assignments.Count == 0)
+    {
+        <p class="empty-state">No teaching assignments here. Use “Assign a course”, or clear the filters.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Branch</th>
+                        <th scope="col">Track</th>
+                        <th scope="col">Course</th>
+                        <th scope="col">Instructor</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Assignments)
+                    {
+                        <tr>
+                            <td>@a.BranchName</td>
+                            <td>@a.TrackName</td>
+                            <td><strong>@a.CourseName</strong></td>
+                            <td>@a.InstructorName<br /><small>@a.InstructorEmail</small></td>
+                            <td>
+                                <div class="inline-actions">
+                                    <button type="button" class="btn btn-outline btn-sm" data-dialog="assignmentDialog" data-mode="edit"
+                                            data-values="@JsonSerializer.Serialize(new { oldBranchId = a.BranchID, oldCourseId = a.CourseID, oldTrackId = a.TrackID,
+                                                branchId = a.BranchID, trackId = a.TrackID, courseId = a.CourseID, instructorId = a.InstructorID })">Edit</button>
+                                    <form asp-action="RemoveAssignment" method="post" data-confirm="Remove '@a.CourseName' (@a.BranchName, @a.TrackName) from @a.InstructorName?">
+                                        <input type="hidden" name="branchId" value="@a.BranchID" />
+                                        <input type="hidden" name="courseId" value="@a.CourseID" />
+                                        <input type="hidden" name="trackId" value="@a.TrackID" />
+                                        <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="Model.Page" />
+    }
+</section>
+
+<dialog id="assignmentDialog" class="editor-dialog" aria-labelledby="assignmentDialogTitle"
+        data-add-title="Assign a course" data-add-url="@Url.Action("AssignCourse")"
+        data-edit-title="Edit teaching assignment" data-edit-url="@Url.Action("ReassignCourse")">
+    <form asp-action="AssignCourse" method="post">
+        <input type="hidden" name="oldBranchId" />
+        <input type="hidden" name="oldCourseId" />
+        <input type="hidden" name="oldTrackId" />
+        <div class="dialog-header">
+            <h2 id="assignmentDialogTitle">Assign a course</h2>
+            <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+        </div>
+        <div class="grid-form">
+            <div class="form-group">
+                <label class="form-label" for="assignBranch">Branch</label>
+                <select id="assignBranch" name="branchId" class="form-select" required>
+                    <option value="">Choose…</option>
+                    @foreach (var b in Model.Branches)
+                    {
+                        <option value="@b.BranchID">@b.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="assignTrack">Track</label>
+                <select id="assignTrack" name="trackId" class="form-select" required
+                        data-branch-source="assignBranch" data-branch-map="@branchMapJson">
+                    <option value="">Choose…</option>
+                    @foreach (var t in Model.Tracks)
+                    {
+                        <option value="@t.TrackID">@t.TrackName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="assignCourse">Course</label>
+                <select id="assignCourse" name="courseId" class="form-select" required
+                        data-track-source="assignTrack" data-track-map="@courseMapJson">
+                    <option value="">Choose…</option>
+                    @foreach (var c in Model.Courses)
+                    {
+                        <option value="@c.CourseID">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="assignInstructor">Instructor</label>
+                <select id="assignInstructor" name="instructorId" class="form-select" required>
+                    <option value="">Choose…</option>
+                    @foreach (var i in Model.Instructors)
+                    {
+                        <option value="@i.InstructorID">@i.FullName (@i.BranchName)</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary">Assign a course</button>
+        </div>
+    </form>
+</dialog>
+}

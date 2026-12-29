@@ -1,0 +1,52 @@
+@model ExamManageViewModel
+
+<section class="card-surface no-print">
+    <div class="card-header-row">
+        <h2>Enroll students</h2>
+    </div>
+    @if (Model.ServerNow >= Model.Exam.End_Date)
+    {
+        <p class="empty-state">Enrollment is closed because the exam has ended.</p>
+    }
+    else if (Model.ExamQuestions.Count == 0)
+    {
+        <p class="empty-state">Add at least one question to the exam first.</p>
+    }
+    else if (Model.EligibleCohorts.Count == 0)
+    {
+        <p class="empty-state">No branch and track is assigned to you for this course. Ask ITI administration.</p>
+    }
+    else
+    {
+        <p class="page-subtitle">
+            @(Model.Exam.Type == "Corrective"
+                ? "Enrolls the active students of the group who scored below 60% in a normal exam of this course."
+                : "Enrolls every active student of the group.")
+        </p>
+        <form asp-action="RegisterCohort" method="post" class="grid-form" data-confirm="Enroll the active students of this group in exam #@Model.Exam.ExamID?">
+            <input type="hidden" name="examId" value="@Model.Exam.ExamID" />
+            <div class="form-group">
+                <label class="form-label" for="cohortSelect">Branch and track</label>
+                <select id="cohortSelect" class="form-select" required>
+                    @foreach (var c in Model.EligibleCohorts)
+                    {
+                        <option value="@c.BranchID|@c.TrackID">@c.BranchName, @c.TrackName</option>
+                    }
+                </select>
+                <input type="hidden" id="regBranchId" name="branchId" value="@Model.EligibleCohorts[0].BranchID" />
+                <input type="hidden" id="regTrackId" name="trackId" value="@Model.EligibleCohorts[0].TrackID" />
+            </div>
+            <button type="submit" class="btn btn-primary">Enroll group</button>
+        </form>
+    }
+
+    @if (Model.ServerNow >= Model.Exam.Start_Date && Model.HasPendingUnsubmittedAttempts)
+    {
+        <form asp-action="CloseExpired" method="post" class="inline-actions form-divider" data-confirm="Close every expired attempt that was not submitted, with grade 0?">
+            <input type="hidden" name="examId" value="@Model.Exam.ExamID" />
+            <label for="graceMin" class="form-label">Extra minutes allowed</label>
+            <input id="graceMin" name="graceMinutes" type="number" min="5" max="60" value="5" class="form-control input-short" />
+            <button type="submit" class="btn btn-outline">Close expired attempts</button>
+        </form>
+    }
+</section>

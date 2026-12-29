@@ -1,0 +1,12 @@
+@using System.Globalization
+@model StudentExamDto
+@* Student pages must check IsGradeReleased before rendering this. *@
+@if (Model.Grade.HasValue)
+{
+    <strong>@Model.Grade.Value.ToString("0.00", CultureInfo.InvariantCulture)%</strong>
+    <span class="badge @(Model.IsPassed ? "badge-success" : "badge-danger")">@(Model.IsPassed ? "Pass" : "Fail")</span>
+}
+else
+{
+    <span class="badge badge-neutral">Not graded</span>
+}

@@ -1,0 +1,34 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<div class="sign-in card-surface">
+    <div class="sign-in-side">
+        <img src="~/images/iti-logo-white.png" asp-append-version="true" width="535" height="316" alt="Information Technology Institute (ITI)" class="hero-logo" />
+        <partial name="_SheetArt" />
+    </div>
+    <div class="sign-in-form">
+        <h1>Sign In to ITI Exam Portal</h1>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <form asp-action="Login" method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="form-group">
+                <label asp-for="Email" class="form-label">Email</label>
+                <input asp-for="Email" type="email" spellcheck="false" class="form-control" autocomplete="username" placeholder="name@iti.gov.eg" maxlength="150" required />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Password" class="form-label">Password</label>
+                <input asp-for="Password" class="form-control" autocomplete="current-password" maxlength="128" required />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary" data-loading-text="Signing in…">Sign In</button>
+        </form>
+    </div>
+</div>

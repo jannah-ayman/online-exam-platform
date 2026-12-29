@@ -1,0 +1,127 @@
+@using System.Globalization
+@using ITIExamSystem.Core.Helpers
+@model UserProfileViewModel
+@{
+    ViewData["Title"] = "My profile";
+    string statusClass = (Model.Status ?? "").Trim().ToLowerInvariant() switch
+    {
+        "suspended" => "badge-danger",
+        "graduated" => "badge-primary",
+        _ => "badge-success"
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1>My profile</h1>
+        <p class="page-subtitle">Your account details, contact information, and password.</p>
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="card-surface">
+        <div class="card-header-row">
+            <h2>Account</h2>
+            <span class="badge badge-primary">@Model.Role</span>
+        </div>
+        <dl class="detail-list">
+            <dt>Name</dt>
+            <dd><strong>@Model.FullName</strong></dd>
+
+            <dt>Email</dt>
+            <dd>@Model.Email</dd>
+
+            @if (!string.IsNullOrWhiteSpace(Model.BranchName))
+            {
+                <dt>Branch</dt>
+                <dd>@Model.BranchName</dd>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.TrackName))
+            {
+                <dt>Track</dt>
+                <dd><span class="badge badge-neutral">@Model.TrackName</span></dd>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Gender))
+            {
+                <dt>Gender</dt>
+                <dd>@Model.Gender</dd>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.University))
+            {
+                <dt>University</dt>
+                <dd>@Model.University@(string.IsNullOrWhiteSpace(Model.Faculty) ? "" : $", {Model.Faculty}")</dd>
+            }
+            @if (Model.GPA.HasValue)
+            {
+                <dt>GPA</dt>
+                <dd><strong>@Model.GPA.Value.ToString("0.00", CultureInfo.InvariantCulture)</strong> / 4.00</dd>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Status))
+            {
+                <dt>Status</dt>
+                <dd><span class="badge @statusClass">@Model.Status</span></dd>
+            }
+        </dl>
+    </section>
+
+    @if (Model.Role != AppRoles.Admin)
+    {
+        <section class="card-surface">
+            <div class="card-header-row">
+                <h2>Contact information</h2>
+            </div>
+            <p class="page-subtitle">
+                Only ITI administration can change your other details.
+            </p>
+            <form asp-action="Profile" method="post">
+                <div class="form-group">
+                    <label for="profilePhone" class="form-label">Phone</label>
+                    <input id="profilePhone" name="phone" type="tel" autocomplete="tel" value="@Model.Phone" class="form-control" required maxlength="20" />
+                </div>
+
+                @if (Model.Role == AppRoles.Student)
+                {
+                    <div class="form-group">
+                        <label for="profileAddress" class="form-label">Address</label>
+                        <input id="profileAddress" name="address" autocomplete="street-address" value="@Model.Address" class="form-control" maxlength="250" placeholder="City, Street…" />
+                    </div>
+                }
+
+                <button type="submit" class="btn btn-primary" data-loading-text="Saving…">Save contact details</button>
+            </form>
+        </section>
+    }
+</div>
+
+@if (Model.Role != AppRoles.Admin)
+{
+    <section id="security-section" class="card-surface">
+        <div class="card-header-row">
+            <h2>Password</h2>
+        </div>
+        <p class="page-subtitle">
+            Use at least @PasswordSecurity.MinPasswordLength characters. Changing it signs you out on every other device.
+        </p>
+
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+
+        <form asp-action="ChangePassword" method="post" class="grid-form">
+            <div class="form-group">
+                <label for="pwdCurrent" class="form-label">Current password</label>
+                <input id="pwdCurrent" name="CurrentPassword" type="password" class="form-control" autocomplete="current-password" maxlength="128" required />
+            </div>
+
+            <div class="form-group">
+                <label for="pwdNew" class="form-label">New password</label>
+                <input id="pwdNew" name="NewPassword" type="password" class="form-control" autocomplete="new-password" minlength="8" maxlength="128" required />
+            </div>
+
+            <div class="form-group">
+                <label for="pwdConfirm" class="form-label">Confirm new password</label>
+                <input id="pwdConfirm" name="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" minlength="8" maxlength="128" required />
+            </div>
+
+            <button type="submit" class="btn btn-primary" data-loading-text="Updating…">Change password</button>
+        </form>
+    </section>
+}

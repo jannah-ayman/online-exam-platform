@@ -1,0 +1,214 @@
+@using System.Text.Json
+@model CoursesPageViewModel
+@{
+    ViewData["Title"] = "Courses & topics";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Courses</h1>
+        <p class="page-subtitle">@(Model.ShowTopics ? "The syllabus topics of each course." : "All courses with their points and hours.")</p>
+    </div>
+    <div class="inline-actions no-print">
+        @if (Model.ShowTopics)
+        {
+            <button type="button" class="btn btn-primary" data-dialog="topicDialog"
+                    data-values="@JsonSerializer.Serialize(new { courseId = Model.SelectedCourseId })">Add topic</button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary" data-dialog="courseDialog">Add course</button>
+        }
+    </div>
+</div>
+
+<nav class="tabs" aria-label="Course sections">
+    <a asp-action="Index" aria-current="@(Model.ShowTopics ? null : "page")">Courses</a>
+    <a asp-action="Index" asp-route-tab="topics" aria-current="@(Model.ShowTopics ? "page" : null)">Topics</a>
+</nav>
+
+@if (!Model.ShowTopics)
+{
+<section class="card-surface">
+    <form method="get" class="filter-toolbar filter-bar">
+        <label for="courseSearchInput" class="sr-only">Search courses</label>
+        <input id="courseSearchInput" name="q" type="search" value="@Model.SearchQuery" class="form-control" placeholder="Search courses…" data-table-search="#coursesTable" />
+
+        <label for="courseMinHoursInput" class="sr-only">Minimum hours</label>
+        <input id="courseMinHoursInput" name="minHours" type="number" min="1" value="@Model.MinHours" class="form-control input-short" placeholder="Min hours" />
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a asp-action="Index" class="btn btn-quiet btn-sm">Clear</a>
+    </form>
+
+    @if (Model.Courses.Count == 0)
+    {
+        <p class="empty-state">@(Model.SearchQuery is not null || Model.MinHours.HasValue ? "No course matches these filters. Clear them to see all courses." : "No courses yet. Use “Add course” to create the first one.")</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table" id="coursesTable">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Course</th>
+                        <th scope="col">Points</th>
+                        <th scope="col">Hours</th>
+                        <th scope="col">Topics</th>
+                        <th scope="col">Questions</th>
+                        <th scope="col">Exams</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Courses)
+                    {
+                        <tr>
+                            <td>#@c.CourseID</td>
+                            <td><strong>@c.Name</strong></td>
+                            <td>@c.Points</td>
+                            <td>@c.Hours</td>
+                            <td>@c.TopicsCount</td>
+                            <td>@c.QuestionsCount</td>
+                            <td>@c.ExamsCount</td>
+                            <td>
+                                <div class="inline-actions">
+                                    <a asp-action="Index" asp-route-tab="topics" asp-route-courseId="@c.CourseID" class="btn btn-outline btn-sm">Topics</a>
+                                    <button type="button" class="btn btn-outline btn-sm" data-dialog="courseDialog" data-mode="edit"
+                                            data-values="@JsonSerializer.Serialize(new { courseId = c.CourseID, name = c.Name, points = c.Points, hours = c.Hours })">Edit</button>
+                                    <form asp-action="Delete" method="post" data-confirm="Delete course '@c.Name'?">
+                                        <input type="hidden" name="courseId" value="@c.CourseID" />
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<dialog id="courseDialog" class="editor-dialog" aria-labelledby="courseDialogTitle"
+        data-add-title="Add course" data-add-url="@Url.Action("Create")"
+        data-edit-title="Edit course" data-edit-url="@Url.Action("Edit")">
+    <form asp-action="Create" method="post">
+        <input type="hidden" name="courseId" />
+        <div class="dialog-header">
+            <h2 id="courseDialogTitle">Add course</h2>
+            <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+        </div>
+        <div class="grid-form">
+            <div class="form-group wide">
+                <label class="form-label" for="courseName">Course name</label>
+                <input id="courseName" name="name" class="form-control" required maxlength="100" placeholder="e.g. Software Engineering Fundamentals" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="coursePoints">Points</label>
+                <input id="coursePoints" name="points" class="form-control" type="number" min="1" max="1000" value="100" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="courseHours">Hours</label>
+                <input id="courseHours" name="hours" class="form-control" type="number" min="1" max="500" value="36" required />
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary">Add course</button>
+        </div>
+    </form>
+</dialog>
+}
+else
+{
+<section class="card-surface">
+    <form method="get" class="filter-toolbar filter-bar">
+        <input type="hidden" name="tab" value="topics" />
+        <label for="topicSearchInput" class="sr-only">Search topics</label>
+        <input id="topicSearchInput" name="q" type="search" value="@Model.SearchQuery" class="form-control" placeholder="Search topics…" />
+
+        <label for="topicCourseFilter" class="sr-only">Filter by course</label>
+        <select id="topicCourseFilter" name="courseId" class="form-select">
+            <option value="">All courses</option>
+            @foreach (var c in Model.Courses)
+            {
+                <option value="@c.CourseID" selected="@(Model.SelectedCourseId == c.CourseID)">@c.Name</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a asp-action="Index" asp-route-tab="topics" class="btn btn-quiet btn-sm">Clear</a>
+    </form>
+
+    @if (Model.Topics.Count == 0)
+    {
+        <p class="empty-state">No topics here. Use “Add topic”, or clear the filters.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Course</th>
+                        <th scope="col">Topic</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var tp in Model.Topics)
+                    {
+                        <tr>
+                            <td>#@tp.TopicID</td>
+                            <td>@tp.CourseName</td>
+                            <td dir="auto"><strong>@tp.TopicName</strong></td>
+                            <td>
+                                <div class="inline-actions">
+                                    <button type="button" class="btn btn-outline btn-sm" data-dialog="topicDialog" data-mode="edit"
+                                            data-values="@JsonSerializer.Serialize(new { topicId = tp.TopicID, courseId = tp.CourseID, name = tp.TopicName })">Edit</button>
+                                    <form asp-action="DeleteTopic" method="post" data-confirm="Delete topic '@tp.TopicName'?">
+                                        <input type="hidden" name="topicId" value="@tp.TopicID" />
+                                        <input type="hidden" name="returnCourseId" value="@Model.SelectedCourseId" />
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<dialog id="topicDialog" class="editor-dialog" aria-labelledby="topicDialogTitle"
+        data-add-title="Add topic" data-add-url="@Url.Action("CreateTopic")"
+        data-edit-title="Edit topic" data-edit-url="@Url.Action("EditTopic")">
+    <form asp-action="CreateTopic" method="post">
+        <input type="hidden" name="topicId" />
+        <div class="dialog-header">
+            <h2 id="topicDialogTitle">Add topic</h2>
+            <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+        </div>
+        <div class="grid-form">
+            <div class="form-group">
+                <label class="form-label" for="topicCourse">Course</label>
+                <select id="topicCourse" name="courseId" class="form-select" required>
+                    <option value="">Choose…</option>
+                    @foreach (var c in Model.Courses)
+                    {
+                        <option value="@c.CourseID">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="topicName">Topic name</label>
+                <input id="topicName" name="name" class="form-control" dir="auto" required maxlength="150" placeholder="e.g. Domain Modeling" />
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary">Add topic</button>
+        </div>
+    </form>
+</dialog>
+}

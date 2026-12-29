@@ -1,0 +1,219 @@
+@using System.Globalization
+@using System.Text.Json
+@model StudentsPageViewModel
+@{
+    ViewData["Title"] = "Students";
+    string branchMapJson = JsonSerializer.Serialize(Model.BranchTracks.Select(x => new { b = x.BranchID, t = x.TrackID }));
+}
+
+<div class="page-header">
+    <div>
+        <h1>Students</h1>
+        <p class="page-subtitle">Enrollment, contact details, GPA, and status.</p>
+    </div>
+    <div class="inline-actions no-print">
+        <a asp-action="ExportCsv"
+           asp-route-branchId="@Model.FilterBranchId"
+           asp-route-trackId="@Model.FilterTrackId"
+           asp-route-status="@Model.FilterStatus"
+           asp-route-q="@Model.SearchQuery"
+           asp-route-minGpa="@Model.MinGpa"
+           asp-route-maxGpa="@Model.MaxGpa"
+           asp-route-sortBy="@Model.SortBy"
+           class="btn btn-outline">Export CSV</a>
+        <button type="button" class="btn btn-primary" data-dialog="studentDialog">Add student</button>
+    </div>
+</div>
+
+<section class="card-surface">
+    <p class="result-count">@Model.Page.TotalCount students</p>
+    <form method="get" class="filter-toolbar filter-bar">
+        <label for="stuFilterSearch" class="sr-only">Search name, email, university</label>
+        <input id="stuFilterSearch" name="q" type="search" value="@Model.SearchQuery" class="form-control" placeholder="Search name, email, university…" />
+
+        <label for="stuFilterBranch" class="sr-only">Filter by branch</label>
+        <select id="stuFilterBranch" name="branchId" class="form-select">
+            <option value="">All branches</option>
+            @foreach (var b in Model.Branches)
+            {
+                <option value="@b.BranchID" selected="@(Model.FilterBranchId == b.BranchID)">@b.Name</option>
+            }
+        </select>
+
+        <label for="stuFilterTrack" class="sr-only">Filter by track</label>
+        <select id="stuFilterTrack" name="trackId" class="form-select">
+            <option value="">All tracks</option>
+            @foreach (var t in Model.Tracks)
+            {
+                <option value="@t.TrackID" selected="@(Model.FilterTrackId == t.TrackID)">@t.TrackName</option>
+            }
+        </select>
+
+        <label for="stuFilterStatus" class="sr-only">Filter by status</label>
+        <select id="stuFilterStatus" name="status" class="form-select">
+            <option value="">Any status</option>
+            <option value="Active" selected="@(Model.FilterStatus == "Active")">Active</option>
+            <option value="Graduated" selected="@(Model.FilterStatus == "Graduated")">Graduated</option>
+            <option value="Suspended" selected="@(Model.FilterStatus == "Suspended")">Suspended</option>
+        </select>
+
+        <label for="stuFilterMinGpa" class="sr-only">Lowest GPA</label>
+        <input id="stuFilterMinGpa" name="minGpa" type="number" step="0.1" min="0" max="4" value="@(Model.MinGpa?.ToString("0.##", CultureInfo.InvariantCulture))" class="form-control input-short" placeholder="Min GPA" />
+
+        <label for="stuFilterMaxGpa" class="sr-only">Highest GPA</label>
+        <input id="stuFilterMaxGpa" name="maxGpa" type="number" step="0.1" min="0" max="4" value="@(Model.MaxGpa?.ToString("0.##", CultureInfo.InvariantCulture))" class="form-control input-short" placeholder="Max GPA" />
+
+        <label for="stuFilterSort" class="sr-only">Sort order</label>
+        <select id="stuFilterSort" name="sortBy" class="form-select">
+            <option value="id" selected="@(Model.SortBy == "id")">Sort by ID</option>
+            <option value="gpa_desc" selected="@(Model.SortBy == "gpa_desc")">Highest GPA first</option>
+            <option value="gpa_asc" selected="@(Model.SortBy == "gpa_asc")">Lowest GPA first</option>
+            <option value="name" selected="@(Model.SortBy == "name")">Name (A–Z)</option>
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a asp-action="Index" class="btn btn-quiet btn-sm">Clear</a>
+    </form>
+
+    @if (Model.Students.Count == 0)
+    {
+        <p class="empty-state">No students here. Use “Add student”, or clear the filters.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Student</th>
+                        <th scope="col">Studies</th>
+                        <th scope="col">Branch and track</th>
+                        <th scope="col">GPA</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Students)
+                    {
+                        <tr>
+                            <td>#@s.StudentID</td>
+                            <td><div class="person"><span class="avatar" aria-hidden="true">@Icons.Initials(s.FullName)</span><div><strong>@s.FullName</strong><br /><small>@s.Email<br />@s.Phone</small></div></div></td>
+                            <td>@s.University<br /><small>@s.Faculty</small></td>
+                            <td>@s.BranchName<br /><small>@s.TrackName</small></td>
+                            <td>@s.GPA.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                            <td><span class="badge @(s.Status switch { "Active" => "badge-success", "Suspended" => "badge-danger", _ => "badge-primary" })">@s.Status</span></td>
+                            <td>
+                                <div class="inline-actions">
+                                    <button type="button" class="btn btn-outline btn-sm" data-dialog="studentDialog" data-mode="edit"
+                                            data-values="@JsonSerializer.Serialize(new { studentId = s.StudentID, firstName = s.FirstName, lastName = s.LastName, email = s.Email, phone = s.Phone,
+                                                university = s.University, faculty = s.Faculty, gpa = s.GPA.ToString("0.00", CultureInfo.InvariantCulture),
+                                                branchId = s.BranchID, trackId = s.TrackID, status = s.Status, address = s.Address, gender = s.Gender })">Edit</button>
+                                    <form asp-action="Delete" method="post" data-confirm="Delete student '@s.FullName'? A student who has exam records cannot be deleted.">
+                                        <input type="hidden" name="studentId" value="@s.StudentID" />
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="Model.Page" />
+    }
+</section>
+
+<dialog id="studentDialog" class="editor-dialog" aria-labelledby="studentDialogTitle"
+        data-add-title="Add student" data-add-url="@Url.Action("Create")"
+        data-edit-title="Edit student" data-edit-url="@Url.Action("Edit")">
+    <form asp-action="Create" method="post">
+        <input type="hidden" name="studentId" />
+        <div class="dialog-header">
+            <h2 id="studentDialogTitle">Add student</h2>
+            <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+        </div>
+        <div class="grid-form">
+            <div class="form-group">
+                <label class="form-label" for="stuFirst">First name</label>
+                <input id="stuFirst" name="firstName" class="form-control" required maxlength="50" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuLast">Last name</label>
+                <input id="stuLast" name="lastName" class="form-control" required maxlength="50" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuEmail">Email</label>
+                <input id="stuEmail" name="email" class="form-control" type="email" spellcheck="false" autocomplete="off" required maxlength="150" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuPhone">Phone</label>
+                <input id="stuPhone" name="phone" class="form-control" type="tel" required maxlength="20" placeholder="010xxxxxxxx" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuUniversity">University</label>
+                <input id="stuUniversity" name="university" class="form-control" required maxlength="150" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuFaculty">Faculty</label>
+                <input id="stuFaculty" name="faculty" class="form-control" required maxlength="150" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuBranch">Branch</label>
+                <select id="stuBranch" name="branchId" class="form-select" required>
+                    <option value="">Choose…</option>
+                    @foreach (var b in Model.Branches)
+                    {
+                        <option value="@b.BranchID">@b.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuTrack">Track</label>
+                <select id="stuTrack" name="trackId" class="form-select" required
+                        data-branch-source="stuBranch" data-branch-map="@branchMapJson">
+                    <option value="">Choose…</option>
+                    @foreach (var t in Model.Tracks)
+                    {
+                        <option value="@t.TrackID">@t.TrackName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuGpa">GPA (0.00 – 4.00)</label>
+                <input id="stuGpa" name="gpa" class="form-control" type="number" step="0.01" min="0" max="4" required />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuStatus">Status</label>
+                <select id="stuStatus" name="status" class="form-select" required>
+                    <option value="Active">Active</option>
+                    <option value="Graduated">Graduated</option>
+                    <option value="Suspended">Suspended</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuGender">Gender</label>
+                <select id="stuGender" name="gender" class="form-select">
+                    <option value="">Not specified</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="stuAddress">Address (optional)</label>
+                <input id="stuAddress" name="address" class="form-control" maxlength="250" />
+            </div>
+            <div class="form-group" data-only="add">
+                <label class="form-label" for="stuPassword">First password</label>
+                <input id="stuPassword" name="password" class="form-control" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+            </div>
+            <div class="form-group" data-only="edit">
+                <label class="form-label" for="stuNewPassword">New password (optional)</label>
+                <input id="stuNewPassword" name="newPassword" class="form-control" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Leave blank to keep it" />
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary">Add student</button>
+        </div>
+    </form>
+</dialog>

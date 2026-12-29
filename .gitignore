@@ -1,3 +1,32 @@
+# Local files that stay out of the repository
 Examination system(Project)_9M.doc
 final_sc*.sql
 ITI_Exam_System/
+ACCOUNTS.txt
+*.zip
+
+# .NET and Visual Studio
+[Bb]in/
+[Oo]bj/
+.vs/
+.vscode/
+.codegraph/
+*.user
+*.suo
+TestResults/
+*.trx
+*.coverage
+*.log
+
+# Settings with passwords or a personal server
+appsettings.*.local.json
+.env
+
+# Office and draw.io leftovers
+~$*
+.$*
+
+# Windows and macOS
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,129 @@
+@using System.Globalization
+@model InstructorDashboardViewModel
+@{
+    ViewData["Title"] = "My courses";
+    int totalStudents = Model.CourseStats.Sum(c => c.NumberOfStudents);
+}
+
+<div class="page-header">
+    <div>
+        <h1>Welcome, @Model.InstructorName</h1>
+        <p class="page-subtitle">Your courses, question banks, and exams.</p>
+    </div>
+    <div class="inline-actions">
+        <a asp-controller="Exams" asp-action="Index" class="btn btn-primary">Manage exams</a>
+    </div>
+</div>
+
+<section class="kpi-grid" aria-label="Instructor Overview">
+    <div class="kpi-card">
+        <span class="kpi-icon tint-sky">@Icons.Svg("book")</span>
+        <span class="kpi-label">Courses</span>
+        <span class="kpi-value">@Model.CourseStats.Count</span>
+        <span class="kpi-meta">in @Model.Assignments.Count branch and track groups</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-green">@Icons.Svg("graduate")</span>
+        <span class="kpi-label">Students</span>
+        <span class="kpi-value">@totalStudents</span>
+        <span class="kpi-meta">active, across all your groups</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-amber">@Icons.Svg("calendar")</span>
+        <span class="kpi-label">Exams</span>
+        <span class="kpi-value">@Model.Exams.Count</span>
+        <span class="kpi-meta">normal and corrective</span>
+    </div>
+</section>
+
+<section class="card-surface">
+    <div class="card-header-row">
+        <h2>My courses</h2>
+    </div>
+    @if (Model.CourseStats.Count == 0)
+    {
+        <p class="empty-state">You have no courses yet. Ask ITI administration to assign one to you.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Course</th>
+                        <th scope="col">Branches and tracks</th>
+                        <th scope="col">Students</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.CourseStats)
+                    {
+                        <tr>
+                            <td><strong>@c.Name</strong></td>
+                            <td>
+                                @foreach (var a in Model.Assignments.Where(a => a.CourseID == c.CourseID))
+                                {
+                                    <div>@a.BranchName, @a.TrackName</div>
+                                }
+                            </td>
+                            <td>@c.NumberOfStudents</td>
+                            <td>
+                                <div class="inline-actions">
+                                    <a asp-controller="Topics" asp-action="Index" asp-route-courseId="@c.CourseID" class="btn btn-outline btn-sm">Topics</a>
+                                    <a asp-controller="Questions" asp-action="Index" asp-route-courseId="@c.CourseID" class="btn btn-outline btn-sm">Questions</a>
+                                    <a asp-controller="Exams" asp-action="Index" asp-route-courseId="@c.CourseID" class="btn btn-outline btn-sm">Exams</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="card-surface">
+    <div class="card-header-row">
+        <h2>Latest exams</h2>
+        <a asp-controller="Exams" asp-action="Index" class="btn btn-outline btn-sm">All exams</a>
+    </div>
+    @if (Model.Exams.Count == 0)
+    {
+        <p class="empty-state">No exams yet. Create the first one from “Manage exams”.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Exam</th>
+                        <th scope="col">Course</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Opens</th>
+                        <th scope="col">Questions</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Exams.Take(10))
+                    {
+                        <tr>
+                            <td><strong>#@e.ExamID</strong></td>
+                            <td>@e.CourseName</td>
+                            <td><span class="badge @(e.Type == "Corrective" ? "badge-warning" : "badge-primary")">@e.Type</span></td>
+                            <td class="nowrap">@e.Start_Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)<br /><small>to @e.End_Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</small></td>
+                            <td>@e.QuestionsCount (@e.TotalExamPoints pts)</td>
+                            <td><partial name="_SubmittedCount" model="e" /></td>
+                            <td>
+                                <a asp-controller="Exams" asp-action="Manage" asp-route-id="@e.ExamID" class="btn btn-outline btn-sm">Manage</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

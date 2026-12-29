@@ -1,0 +1,218 @@
+@model QuestionBankViewModel
+@{
+    ViewData["Title"] = "Question bank";
+    string defaultType = Model.CloneSource?.Type ?? "MCQ";
+    int defaultPoints = Model.CloneSource?.Points ?? 5;
+    string defaultText = Model.CloneSource is not null ? $"{Model.CloneSource.QuestionText} (Copy)" : "";
+    int defaultCorrectNo = Model.CloneChoices.FirstOrDefault(c => c.IsCorrect)?.ChoiceNo ?? 1;
+    string addTitle = Model.CloneSource is null ? "Add question" : $"Copy question #{Model.CloneSource.QuestionID}";
+    bool isFiltered = Model.SearchQuery is not null || Model.SelectedType is not null;
+}
+
+<div class="page-header">
+    <div>
+        <h1>Question bank</h1>
+        <p class="page-subtitle">Multiple-choice and true/false questions for the courses you teach.</p>
+    </div>
+    @if (Model.AssignedCourses.Count > 0)
+    {
+        <div class="inline-actions">
+            <button type="button" class="btn btn-outline" data-dialog="importDialog">Import CSV</button>
+            <button type="button" class="btn btn-primary" data-dialog="questionDialog">@addTitle</button>
+        </div>
+    }
+</div>
+
+@if (Model.AssignedCourses.Count == 0)
+{
+    <div class="alert alert-warning" role="status">You have no courses yet. Ask ITI administration to assign one to you.</div>
+}
+else
+{
+    <section class="card-surface">
+        <p class="result-count">@Model.Page.TotalCount questions</p>
+        <form method="get" class="filter-toolbar filter-bar">
+            <label for="qBankSearchInput" class="sr-only">Search question text</label>
+            <input id="qBankSearchInput" name="q" type="search" value="@Model.SearchQuery" class="form-control" placeholder="Search question text…" />
+
+            <label for="qBankCourseSelect" class="sr-only">Course</label>
+            <select id="qBankCourseSelect" name="courseId" class="form-select">
+                @foreach (var c in Model.AssignedCourses)
+                {
+                    <option value="@c.CourseID" selected="@(Model.SelectedCourseId == c.CourseID)">@c.Name</option>
+                }
+            </select>
+
+            <label for="qBankTypeSelect" class="sr-only">Filter by question type</label>
+            <select id="qBankTypeSelect" name="type" class="form-select">
+                <option value="">All types</option>
+                <option value="MCQ" selected="@(Model.SelectedType == "MCQ")">Multiple choice</option>
+                <option value="TF" selected="@(Model.SelectedType == "TF")">True / False</option>
+            </select>
+
+            <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+            <a asp-action="Index" asp-route-courseId="@Model.SelectedCourseId" class="btn btn-quiet btn-sm">Clear</a>
+        </form>
+
+        @if (Model.Questions.Count == 0)
+        {
+            <p class="empty-state">@(isFiltered ? "No question matches these filters. Clear them to see the whole bank." : "This course has no questions yet. Use “Add question”, or import a CSV file.")</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Question</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Points</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var q in Model.Questions)
+                        {
+                            Model.ChoicesByQuestion.TryGetValue(q.QuestionID, out var qChoices);
+                            <tr>
+                                <td>#@q.QuestionID</td>
+                                <td>
+                                    <div dir="auto" class="question-text">@q.QuestionText</div>
+                                    @if (qChoices is not null && qChoices.Count > 0)
+                                    {
+                                        <details>
+                                            <summary class="btn btn-quiet btn-sm">Show @qChoices.Count choices</summary>
+                                            <ul class="choice-list">
+                                                @foreach (var ch in qChoices)
+                                                {
+                                                    <li dir="auto">
+                                                        <strong>(@ch.ChoiceNo)</strong> @ch.ChoiceText
+                                                        @if (ch.IsCorrect)
+                                                        {
+                                                            <span class="badge badge-success">Correct</span>
+                                                        }
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </details>
+                                    }
+                                </td>
+                                <td><span class="badge badge-neutral">@q.Type</span></td>
+                                <td><strong>@q.Points</strong></td>
+                                <td>
+                                    <div class="inline-actions">
+                                        <a asp-action="Edit" asp-route-id="@q.QuestionID" class="btn btn-outline btn-sm">Edit</a>
+                                        <a asp-action="Index" asp-route-courseId="@q.CourseID" asp-route-cloneId="@q.QuestionID" class="btn btn-outline btn-sm">Copy</a>
+                                        <form asp-action="Delete" method="post" data-confirm="Delete question #@q.QuestionID? A question used in an exam cannot be deleted.">
+                                            <input type="hidden" name="questionId" value="@q.QuestionID" />
+                                            <input type="hidden" name="courseId" value="@q.CourseID" />
+                                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Pager" model="Model.Page" />
+        }
+    </section>
+
+    <dialog id="questionDialog" class="editor-dialog dialog-wide" aria-labelledby="questionDialogTitle"
+            data-add-title="@addTitle" data-add-url="@Url.Action("Create")" data-open-now="@(Model.CloneSource is not null ? "true" : null)">
+        <form asp-action="Create" method="post" id="createQuestionForm">
+            <div class="dialog-header">
+                <h2 id="questionDialogTitle">@addTitle</h2>
+                <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+            </div>
+            <div class="grid-form">
+                <div class="form-group">
+                    <label class="form-label" for="qCourseId">Course</label>
+                    <select id="qCourseId" name="courseId" class="form-select" required>
+                        @foreach (var c in Model.AssignedCourses)
+                        {
+                            <option value="@c.CourseID" selected="@(Model.SelectedCourseId == c.CourseID)">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="qTypeSelect">Question type</label>
+                    <select id="qTypeSelect" name="type" class="form-select" required>
+                        <option value="MCQ" selected="@(defaultType == "MCQ")">Multiple choice (4 choices)</option>
+                        <option value="TF" selected="@(defaultType == "TF")">True / False</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="qPointsInput">Points</label>
+                    <input id="qPointsInput" name="points" type="number" min="1" max="100" value="@defaultPoints" class="form-control" required />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="qTextArea">Question text</label>
+                <textarea id="qTextArea" name="text" dir="auto" maxlength="1000" class="form-control" required placeholder="Write the full question…">@defaultText</textarea>
+            </div>
+
+            <fieldset class="choice-fieldset">
+                <legend>Choices: mark the correct one</legend>
+
+                @for (int i = 1; i <= 4; i++)
+                {
+                    string prefillChoice = Model.CloneChoices.FirstOrDefault(c => c.ChoiceNo == i)?.ChoiceText ?? "";
+                    <div class="choice-row-input" data-choice-index="@i">
+                        <label class="choice-correct">
+                            <input type="radio" name="correctChoiceNo" value="@i" checked="@(i == defaultCorrectNo)" />
+                            <span>Choice @i</span>
+                        </label>
+                        <label for="newChoiceText_@i" class="sr-only">Text of choice @i</label>
+                        <input id="newChoiceText_@i" name="choiceTexts" dir="auto" maxlength="500" value="@prefillChoice" class="form-control" data-choice-text="@i" placeholder="Text of choice @i…" required />
+                    </div>
+                }
+            </fieldset>
+            <div class="dialog-actions">
+                <button type="submit" class="btn btn-primary">@addTitle</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="importDialog" class="editor-dialog dialog-wide" aria-labelledby="importDialogTitle"
+            data-add-title="Import questions" data-add-url="@Url.Action("ImportCsv")">
+        <form asp-action="ImportCsv" method="post" enctype="multipart/form-data">
+            <div class="dialog-header">
+                <h2 id="importDialogTitle">Import questions</h2>
+                <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+            </div>
+            <p class="page-subtitle">
+                Up to 500 rows or 1&nbsp;MB, one question per line:
+                <code>Type,Points,QuestionText,Choice1,Choice2,Choice3,Choice4,CorrectChoiceNo</code>.
+                <a asp-action="DownloadCsvTemplate">Download a sample file</a>
+            </p>
+            <div class="form-group">
+                <label class="form-label" for="csvCourseId">Course</label>
+                <select id="csvCourseId" name="courseId" class="form-select" required>
+                    @foreach (var c in Model.AssignedCourses)
+                    {
+                        <option value="@c.CourseID" selected="@(Model.SelectedCourseId == c.CourseID)">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="csvFileInput">CSV file</label>
+                <input id="csvFileInput" name="csvFile" type="file" accept=".csv,text/csv" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="csvTextArea">Or paste the lines here</label>
+                <textarea id="csvTextArea" name="csvText" dir="auto" class="form-control code-input" placeholder="MCQ,5,&quot;What is 2+2?&quot;,3,4,5,6,2"></textarea>
+            </div>
+            <div class="dialog-actions">
+                <button type="submit" class="btn btn-primary" data-loading-text="Importing…">Import questions</button>
+            </div>
+        </form>
+    </dialog>
+}
+
+@section Scripts {
+    <script src="~/js/question-form.js" asp-append-version="true"></script>
+}

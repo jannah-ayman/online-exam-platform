@@ -1,0 +1,97 @@
+@using System.Text.Json
+@model InstructorTopicsViewModel
+@{
+    ViewData["Title"] = "Course topics";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Course topics</h1>
+        <p class="page-subtitle">The syllabus topics of each course you teach.</p>
+    </div>
+    @if (Model.AssignedCourses.Count > 0)
+    {
+        <button type="button" class="btn btn-primary" data-dialog="topicDialog"
+                data-values="@JsonSerializer.Serialize(new { courseId = Model.SelectedCourseId })">Add topic</button>
+    }
+</div>
+
+@if (Model.AssignedCourses.Count == 0)
+{
+    <div class="alert alert-warning" role="status">You have no courses yet. Ask ITI administration to assign one to you.</div>
+}
+else
+{
+    <section class="card-surface">
+        <form method="get" class="filter-toolbar filter-bar">
+            <label for="topicFilterCourse" class="form-label">Course</label>
+            <select id="topicFilterCourse" name="courseId" class="form-select">
+                @foreach (var c in Model.AssignedCourses)
+                {
+                    <option value="@c.CourseID" selected="@(Model.SelectedCourseId == c.CourseID)">@c.Name</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-outline btn-sm">Show topics</button>
+        </form>
+
+        @if (Model.Topics.Count == 0)
+        {
+            <p class="empty-state">This course has no topics yet. Use “Add topic” to write the first one.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Topic</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model.Topics)
+                        {
+                            <tr>
+                                <td>#@t.TopicID</td>
+                                <td dir="auto"><strong>@t.TopicName</strong></td>
+                                <td>
+                                    <div class="inline-actions">
+                                        <button type="button" class="btn btn-outline btn-sm" data-dialog="topicDialog" data-mode="edit"
+                                                data-values="@JsonSerializer.Serialize(new { topicId = t.TopicID, courseId = t.CourseID, name = t.TopicName })">Edit</button>
+                                        <form asp-action="Delete" method="post" data-confirm="Delete topic '@t.TopicName'?">
+                                            <input type="hidden" name="topicId" value="@t.TopicID" />
+                                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <dialog id="topicDialog" class="editor-dialog" aria-labelledby="topicDialogTitle"
+            data-add-title="Add topic" data-add-url="@Url.Action("Create")"
+            data-edit-title="Edit topic" data-edit-url="@Url.Action("Edit")">
+        <form asp-action="Create" method="post">
+            <input type="hidden" name="topicId" />
+            <input type="hidden" name="courseId" />
+            <div class="dialog-header">
+                <h2 id="topicDialogTitle">Add topic</h2>
+                <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+            </div>
+            <div class="grid-form">
+                <div class="form-group wide">
+                    <label class="form-label" for="topicName">Topic name</label>
+                    <input id="topicName" name="name" dir="auto" class="form-control" required maxlength="150" placeholder="e.g. Clean Architecture" />
+                </div>
+            </div>
+            <div class="dialog-actions">
+                <button type="submit" class="btn btn-primary">Add topic</button>
+            </div>
+        </form>
+    </dialog>
+}

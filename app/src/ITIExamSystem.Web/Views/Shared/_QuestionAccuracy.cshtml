@@ -1,0 +1,27 @@
+@using System.Globalization
+@model IReadOnlyList<QuestionAccuracyStat>
+<table class="data-table">
+    <thead>
+        <tr>
+            <th scope="col">Question</th>
+            <th scope="col">Type</th>
+            <th scope="col">Points</th>
+            <th scope="col">Correct of answered</th>
+            <th scope="col">Unanswered</th>
+            <th scope="col">Accuracy</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var qs in Model)
+        {
+            <tr>
+                <td dir="auto"><strong>#@qs.QuestionID</strong> @qs.QuestionText</td>
+                <td><span class="badge badge-neutral">@qs.QuestionType</span></td>
+                <td>@qs.Points</td>
+                <td>@qs.CorrectResponses / @qs.TotalResponses</td>
+                <td>@qs.UnansweredResponses</td>
+                <td><span class="badge @(qs.AccuracyPercent >= 60 ? "badge-success" : "badge-danger")">@qs.AccuracyPercent.ToString("0.0", CultureInfo.InvariantCulture)%</span></td>
+            </tr>
+        }
+    </tbody>
+</table>
