@@ -31,11 +31,12 @@ database backup, the documentation and the reports.
 
 ## Demo video
 
-[![Watch the demo video](docs/demo.jpg)](docs/demo.mp4)
+[![Watch the demo video](docs/demo.jpg)](https://cdn.jsdelivr.net/gh/jannah-ayman/online-exam-platform@75451dbf3429c91604b1eb74b21c940b5ce3bde0/docs/demo.mp4)
 
 A 90-second tour of what the admin, the instructor and the student can do,
-with Arabic narration and subtitles. Click the picture to open it. It was
-recorded shortly before the last interface changes, so a few labels differ.
+with Arabic narration and subtitles. Click the picture to play it in the
+browser, or download [docs/demo.mp4](docs/demo.mp4). It was recorded shortly
+before the last interface changes, so a few labels differ.
 
 ---
 
