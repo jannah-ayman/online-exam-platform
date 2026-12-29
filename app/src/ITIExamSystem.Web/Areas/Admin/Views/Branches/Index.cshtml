@@ -1,0 +1,218 @@
+@using System.Text.Json
+@model BranchesPageViewModel
+@{
+    ViewData["Title"] = "Branches & tracks";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Branches</h1>
+        <p class="page-subtitle">@(Model.ShowLinks ? "Which tracks run in each branch." : "ITI campuses and where they are.")</p>
+    </div>
+    <div class="inline-actions no-print">
+        @if (Model.ShowLinks)
+        {
+            <button type="button" class="btn btn-primary" data-dialog="linkDialog"
+                    data-values="@JsonSerializer.Serialize(new { branchId = Model.FilterBranchId })">Link a track</button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary" data-dialog="branchDialog">Add branch</button>
+        }
+    </div>
+</div>
+
+<nav class="tabs" aria-label="Branch sections">
+    <a asp-action="Index" aria-current="@(Model.ShowLinks ? null : "page")">Branches</a>
+    <a asp-action="Index" asp-route-tab="links" aria-current="@(Model.ShowLinks ? "page" : null)">Linked tracks</a>
+</nav>
+
+@if (!Model.ShowLinks)
+{
+<section class="card-surface">
+    <form method="get" class="filter-toolbar filter-bar">
+        <label for="branchSearchInput" class="sr-only">Search branch or location</label>
+        <input id="branchSearchInput" name="q" type="search" value="@Model.SearchQuery" class="form-control" placeholder="Search branch or location…" data-table-search="#branchesTable" />
+
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a asp-action="Index" class="btn btn-quiet btn-sm">Clear</a>
+    </form>
+
+    @if (Model.Branches.Count == 0)
+    {
+        <p class="empty-state">@(Model.SearchQuery is not null ? "No branch matches this search. Clear it to see all branches." : "No branches yet. Use “Add branch” to create the first one.")</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table" id="branchesTable">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Branch</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Tracks</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.Branches)
+                    {
+                        <tr>
+                            <td>#@b.BranchID</td>
+                            <td><strong>@b.Name</strong></td>
+                            <td>@b.Location</td>
+                            <td>@b.TracksCount</td>
+                            <td>
+                                <div class="inline-actions">
+                                    <a asp-action="Index" asp-route-tab="links" asp-route-branchId="@b.BranchID" class="btn btn-outline btn-sm">Linked tracks</a>
+                                    <button type="button" class="btn btn-outline btn-sm" data-dialog="branchDialog" data-mode="edit"
+                                            data-values="@JsonSerializer.Serialize(new { branchId = b.BranchID, name = b.Name, location = b.Location })">Edit</button>
+                                    <form asp-action="Delete" method="post" data-confirm="Delete branch '@b.Name'? A branch that still has tracks or students cannot be deleted.">
+                                        <input type="hidden" name="branchId" value="@b.BranchID" />
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<dialog id="branchDialog" class="editor-dialog" aria-labelledby="branchDialogTitle"
+        data-add-title="Add branch" data-add-url="@Url.Action("Create")"
+        data-edit-title="Edit branch" data-edit-url="@Url.Action("Edit")">
+    <form asp-action="Create" method="post">
+        <input type="hidden" name="branchId" />
+        <div class="dialog-header">
+            <h2 id="branchDialogTitle">Add branch</h2>
+            <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+        </div>
+        <div class="grid-form">
+            <div class="form-group">
+                <label class="form-label" for="branchName">Branch name</label>
+                <input id="branchName" name="name" class="form-control" required maxlength="100" placeholder="e.g. Smart Village" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="branchLocation">Location</label>
+                <input id="branchLocation" name="location" class="form-control" required maxlength="150" placeholder="e.g. Giza, Km 28 Cairo-Alex Rd" />
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary">Add branch</button>
+        </div>
+    </form>
+</dialog>
+}
+else
+{
+<section class="card-surface">
+    <form method="get" class="filter-toolbar filter-bar">
+        <input type="hidden" name="tab" value="links" />
+        <label for="linkSearchInput" class="sr-only">Search branch or track</label>
+        <input id="linkSearchInput" name="q" type="search" value="@Model.SearchQuery" class="form-control" placeholder="Search branch or track…" />
+
+        <label for="linkBranchFilter" class="sr-only">Filter by branch</label>
+        <select id="linkBranchFilter" name="branchId" class="form-select">
+            <option value="">All branches</option>
+            @foreach (var b in Model.Branches)
+            {
+                <option value="@b.BranchID" selected="@(Model.FilterBranchId == b.BranchID)">@b.Name</option>
+            }
+        </select>
+
+        <label for="linkTrackFilter" class="sr-only">Filter by track</label>
+        <select id="linkTrackFilter" name="trackId" class="form-select">
+            <option value="">All tracks</option>
+            @foreach (var t in Model.Tracks)
+            {
+                <option value="@t.TrackID" selected="@(Model.FilterTrackId == t.TrackID)">@t.TrackName</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a asp-action="Index" asp-route-tab="links" class="btn btn-quiet btn-sm">Clear</a>
+    </form>
+
+    @if (Model.BranchTracks.Count == 0)
+    {
+        <p class="empty-state">No linked tracks here. Use “Link a track”, or clear the filters.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Branch</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Track</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var bt in Model.BranchTracks)
+                    {
+                        <tr>
+                            <td><strong>@bt.BranchName</strong></td>
+                            <td>@bt.BranchLocation</td>
+                            <td>@bt.TrackName</td>
+                            <td>
+                                <div class="inline-actions">
+                                    <button type="button" class="btn btn-outline btn-sm" data-dialog="linkDialog" data-mode="edit"
+                                            data-values="@JsonSerializer.Serialize(new { oldBranchId = bt.BranchID, oldTrackId = bt.TrackID, branchId = bt.BranchID, trackId = bt.TrackID })">Edit</button>
+                                    <form asp-action="UnlinkTrack" method="post" data-confirm="Unlink '@bt.TrackName' from '@bt.BranchName'?">
+                                        <input type="hidden" name="branchId" value="@bt.BranchID" />
+                                        <input type="hidden" name="trackId" value="@bt.TrackID" />
+                                        <button type="submit" class="btn btn-danger btn-sm">Unlink</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<dialog id="linkDialog" class="editor-dialog" aria-labelledby="linkDialogTitle"
+        data-add-title="Link a track" data-add-url="@Url.Action("LinkTrack")"
+        data-edit-title="Edit track link" data-edit-url="@Url.Action("UpdateTrackLink")">
+    <form asp-action="LinkTrack" method="post">
+        <input type="hidden" name="oldBranchId" />
+        <input type="hidden" name="oldTrackId" />
+        <div class="dialog-header">
+            <h2 id="linkDialogTitle">Link a track</h2>
+            <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+        </div>
+        <div class="grid-form">
+            <div class="form-group">
+                <label class="form-label" for="linkBranch">Branch</label>
+                <select id="linkBranch" name="branchId" class="form-select" required>
+                    <option value="">Choose…</option>
+                    @foreach (var b in Model.Branches)
+                    {
+                        <option value="@b.BranchID">@b.Name (@b.Location)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="linkTrack">Track</label>
+                <select id="linkTrack" name="trackId" class="form-select" required>
+                    <option value="">Choose…</option>
+                    @foreach (var t in Model.Tracks)
+                    {
+                        <option value="@t.TrackID">@t.TrackName</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary">Link a track</button>
+        </div>
+    </form>
+</dialog>
+}

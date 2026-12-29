@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ITIExamSystem.Core\ITIExamSystem.Core.csproj" />
+    <ProjectReference Include="..\ITIExamSystem.Infrastructure\ITIExamSystem.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>ITIExamSystem-Web-7b3d91e2-2026</UserSecretsId>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,77 @@
+@using System.Globalization
+@model StudentExamReviewViewModel
+@{
+    ViewData["Title"] = $"Exam review: {Model.StudentExam.CourseName}";
+    int answeredCount = Model.AnswerSheet.Count(r => r.ChoiceNo.HasValue);
+    string draftKey = $"iti_exam_{Model.StudentExam.StudentID}_{Model.StudentExam.ExamID}";
+}
+
+<div class="page-header" data-clear-exam-draft="@draftKey">
+    <div>
+        <h1>@Model.StudentExam.CourseName: your answers</h1>
+        <p class="page-subtitle">
+            Exam #@Model.StudentExam.ExamID (@Model.StudentExam.ExamType), submitted @(Model.StudentExam.SubmitTime?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "")
+        </p>
+    </div>
+    <div class="inline-actions no-print">
+        <button type="button" data-print class="btn btn-outline">Print</button>
+        <a asp-action="Index" class="btn btn-quiet">Back to grades</a>
+    </div>
+</div>
+
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <span class="kpi-label">@(Model.IsWindowClosed ? "Grade" : "Status")</span>
+        <span class="kpi-value">
+            @if (!Model.IsWindowClosed)
+            {
+                <span class="text-success">Submitted</span>
+            }
+            else if (Model.StudentExam.Grade.HasValue)
+            {
+                @($"{Model.StudentExam.Grade.Value.ToString("0.00", CultureInfo.InvariantCulture)}%")
+            }
+            else
+            {
+                <span>Pending</span>
+            }
+        </span>
+        <span class="kpi-meta">@(Model.IsWindowClosed ? $"Passing grade: {AcademicRules.PassingGrade.ToString("0", CultureInfo.InvariantCulture)}%" : $"Grade appears after {Model.StudentExam.ExamWindowEnd.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}")</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">@(Model.IsWindowClosed ? "Result" : "Questions answered")</span>
+        <span class="kpi-value">
+            @if (!Model.IsWindowClosed)
+            {
+                <span>@answeredCount / @Model.AnswerSheet.Count</span>
+            }
+            else if (!Model.StudentExam.Grade.HasValue)
+            {
+                <span>Not graded</span>
+            }
+            else if (Model.StudentExam.IsPassed)
+            {
+                <span class="text-success">Passed</span>
+            }
+            else
+            {
+                <span class="text-danger-lg">Failed</span>
+            }
+        </span>
+        <span class="kpi-meta">Exam closes: @Model.StudentExam.ExamWindowEnd.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</span>
+    </div>
+</section>
+
+@if (!Model.IsWindowClosed)
+{
+    <div class="alert alert-warning" role="status">
+        Other students may still be taking this exam. Your grade and the correct answers appear here after it closes at <strong>@Model.StudentExam.ExamWindowEnd.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</strong>.
+    </div>
+}
+
+<section class="card-surface">
+    <div class="card-header-row">
+        <h2>Answers (@answeredCount of @Model.AnswerSheet.Count answered)</h2>
+    </div>
+    <partial name="_AnswerSheet" model="Model.AnswerSheet" />
+</section>

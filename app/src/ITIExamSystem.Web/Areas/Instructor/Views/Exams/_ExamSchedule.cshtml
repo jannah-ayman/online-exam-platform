@@ -1,0 +1,32 @@
+@using System.Globalization
+@model ExamManageViewModel
+
+<section class="card-surface no-print">
+    <div class="card-header-row">
+        <h2>Schedule</h2>
+    </div>
+    <form asp-action="Edit" method="post" class="grid-form">
+        <input type="hidden" name="examId" value="@Model.Exam.ExamID" />
+        <input type="hidden" name="courseId" value="@Model.Exam.CourseID" />
+        <div class="form-group">
+            <label class="form-label" for="mngExamType">Exam type</label>
+            <select id="mngExamType" name="type" class="form-select">
+                <option value="Normal" selected="@(Model.Exam.Type == "Normal")">Normal</option>
+                <option value="Corrective" selected="@(Model.Exam.Type == "Corrective")">Corrective</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="mngDuration">Duration (minutes)</label>
+            <input id="mngDuration" name="duration" type="number" min="5" max="360" value="@Model.Exam.Duration" class="form-control" required />
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="mngStartDate">Opens</label>
+            <input id="mngStartDate" name="startDate" type="datetime-local" value="@Model.Exam.Start_Date.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)" class="form-control" required />
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="mngEndDate">Closes</label>
+            <input id="mngEndDate" name="endDate" type="datetime-local" value="@Model.Exam.End_Date.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)" class="form-control" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Save schedule</button>
+    </form>
+</section>

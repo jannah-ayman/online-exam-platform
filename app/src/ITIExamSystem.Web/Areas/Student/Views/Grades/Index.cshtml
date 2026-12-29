@@ -1,0 +1,103 @@
+@using System.Globalization
+@model StudentTranscriptViewModel
+@{
+    ViewData["Title"] = "Grades and transcript";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Grades and transcript</h1>
+        <p class="page-subtitle">
+            @Model.Profile.FullName, @Model.Profile.BranchName, @Model.Profile.TrackName. Passing grade: @AcademicRules.PassingGrade.ToString("0", CultureInfo.InvariantCulture)%
+        </p>
+    </div>
+    <div class="inline-actions no-print">
+        <button type="button" data-print class="btn btn-outline">Print transcript</button>
+    </div>
+</div>
+
+@if (Model.HasUnreleasedActiveExams)
+{
+    <div class="alert alert-warning no-print" role="status">
+        Some exams you submitted are still open for other students. Their grades appear here when the exam closes.
+    </div>
+}
+
+<section class="card-surface">
+    <div class="card-header-row">
+        <h2>Exams (@Model.ExamHistory.Count)</h2>
+    </div>
+    <form method="get" class="filter-toolbar filter-bar no-print">
+        <label for="transcriptStandingFilter" class="sr-only">Filter by academic standing</label>
+        <select id="transcriptStandingFilter" name="standing" class="form-select">
+            <option value="all" selected="@(Model.FilterStanding == "all")">All results</option>
+            <option value="pass" selected="@(Model.FilterStanding == "pass")">Passed (&ge; 60%)</option>
+            <option value="fail" selected="@(Model.FilterStanding == "fail")">Failed (&lt; 60%)</option>
+            <option value="ungraded" selected="@(Model.FilterStanding == "ungraded")">Not graded yet</option>
+        </select>
+
+        <label for="transcriptTypeFilter" class="sr-only">Filter by exam type</label>
+        <select id="transcriptTypeFilter" name="type" class="form-select">
+            <option value="">All types</option>
+            <option value="Normal" selected="@(Model.FilterType == "Normal")">Normal</option>
+            <option value="Corrective" selected="@(Model.FilterType == "Corrective")">Corrective</option>
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a asp-action="Index" class="btn btn-quiet btn-sm">Clear</a>
+    </form>
+
+    @if (Model.ExamHistory.Count == 0)
+    {
+        <p class="empty-state">No exam matches these filters. Clear them to see all your exams.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Exam</th>
+                        <th scope="col">Course</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Started</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Grade</th>
+                        <th scope="col" class="no-print">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.ExamHistory)
+                    {
+                        <tr>
+                            <td><strong>#@e.ExamID</strong></td>
+                            <td><strong>@e.CourseName</strong></td>
+                            <td><span class="badge @(e.ExamType == "Corrective" ? "badge-warning" : "badge-primary")">@e.ExamType</span></td>
+                            <td class="nowrap">@(e.StartTime?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "—")</td>
+                            <td class="nowrap">@(e.SubmitTime?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "—")</td>
+                            <td>
+                                @if (e.IsGradeReleased(Model.ServerNow))
+                                {
+                                    <partial name="_GradeBadge" model="e" />
+                                }
+                                else if (e.SubmitTime.HasValue)
+                                {
+                                    <span class="badge badge-success">Submitted</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-neutral">Not graded</span>
+                                }
+                            </td>
+                            <td class="no-print">
+                                @if (e.SubmitTime.HasValue)
+                                {
+                                    <a asp-action="Review" asp-route-id="@e.ExamID" class="btn btn-outline btn-sm">View answers</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

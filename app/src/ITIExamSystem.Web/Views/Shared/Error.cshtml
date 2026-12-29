@@ -1,0 +1,10 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Something went wrong";
+}
+
+<div class="auth-box card-surface">
+    <h1>This page could not be loaded</h1>
+    <p class="page-subtitle">Try again in a moment. If it keeps happening, tell ITI administration what you were doing.</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Return to Dashboard</a>
+</div>

@@ -1,0 +1,168 @@
+@using System.Globalization
+@model StudentDashboardViewModel
+@{
+    ViewData["Title"] = "My exams";
+    bool isActiveStudent = string.Equals(Model.Profile.Status, "Active", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="page-header">
+    <div>
+        <h1>Welcome, @Model.Profile.FullName</h1>
+        <p class="page-subtitle">
+            @Model.Profile.BranchName, @Model.Profile.TrackName@(string.IsNullOrWhiteSpace(Model.Profile.University) ? "" : $", {Model.Profile.University} ({Model.Profile.Faculty})")
+        </p>
+    </div>
+    <div class="inline-actions">
+        <a asp-controller="Grades" asp-action="Index" class="btn btn-outline">Grades and transcript</a>
+    </div>
+</div>
+
+@if (!isActiveStudent && !string.IsNullOrWhiteSpace(Model.Profile.Status))
+{
+    <div class="alert alert-warning" role="status">
+        Your status is <strong>@Model.Profile.Status</strong>, so you cannot start exams. Your past exams and grades are still available.
+    </div>
+}
+
+<section class="kpi-grid" aria-label="Student Summary">
+    <div class="kpi-card">
+        <span class="kpi-icon tint-navy">@Icons.Svg("user")</span>
+        <span class="kpi-label">Status</span>
+        <span class="kpi-value">@Model.Profile.Status</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-amber">@Icons.Svg("clock")</span>
+        <span class="kpi-label">Open now</span>
+        <span class="kpi-value">@Model.OpenExamsCount</span>
+        <span class="kpi-meta">Time now: @Model.ServerNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-icon tint-green">@Icons.Svg("check")</span>
+        <span class="kpi-label">Completed</span>
+        <span class="kpi-value">@Model.CompletedExamsCount</span>
+        <progress max="@Math.Max(1, Model.TotalRegisteredCount)" value="@Model.CompletedExamsCount" aria-hidden="true"></progress>
+        <span class="kpi-meta">of @Model.TotalRegisteredCount registered</span>
+    </div>
+</section>
+
+<section class="card-surface">
+    <div class="card-header-row">
+        <h2>My exams</h2>
+    </div>
+
+    <div class="filter-toolbar">
+        <nav class="tabs tabs-inline" aria-label="Filter exams by status">
+            <a asp-action="Index" asp-route-state="all" asp-route-q="@Model.SearchQuery" aria-current="@(Model.FilterState == "all" ? "page" : null)">All</a>
+            <a asp-action="Index" asp-route-state="open" asp-route-q="@Model.SearchQuery" aria-current="@(Model.FilterState == "open" ? "page" : null)">Open</a>
+            <a asp-action="Index" asp-route-state="upcoming" asp-route-q="@Model.SearchQuery" aria-current="@(Model.FilterState == "upcoming" ? "page" : null)">Upcoming</a>
+            <a asp-action="Index" asp-route-state="completed" asp-route-q="@Model.SearchQuery" aria-current="@(Model.FilterState == "completed" ? "page" : null)">Completed</a>
+        </nav>
+        <form method="get" class="inline-actions push-end">
+            <input type="hidden" name="state" value="@Model.FilterState" />
+            <label for="studentExamSearch" class="sr-only">Search registered exams</label>
+            <input id="studentExamSearch" name="q" value="@Model.SearchQuery" class="form-control" placeholder="Search exams…" data-table-search="#studentExamsTable" />
+            <button type="submit" class="btn btn-outline btn-sm">Search</button>
+        </form>
+    </div>
+
+    @if (Model.Exams.Count == 0)
+    {
+        <p class="empty-state">@(Model.FilterState == "all" && Model.SearchQuery is null ? "You are not registered for any exam yet. Your instructor registers you, then the exam appears here." : "No exam matches this filter. Choose “All” to see every exam.")</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table" id="studentExamsTable">
+                <thead>
+                    <tr>
+                        <th scope="col">Exam</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Opens</th>
+                        <th scope="col">Duration</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Exams)
+                    {
+                        var state = e.GetState(Model.ServerNow);
+                        bool isSubmitted = state == AttemptState.Submitted;
+                        bool isOpen = state == AttemptState.Open;
+                        bool isUpcoming = state == AttemptState.Upcoming;
+
+                        <tr class="@(isOpen && isActiveStudent ? "row-open" : null)">
+                            <td><strong>@e.CourseName</strong><br /><small>Exam #@e.ExamID</small></td>
+                            <td><span class="badge @(e.ExamType == "Corrective" ? "badge-warning" : "badge-primary")">@e.ExamType</span></td>
+                            <td class="nowrap">@e.ExamWindowStart.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)<br /><small>to @e.ExamWindowEnd.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</small></td>
+                            <td>@e.ExamDurationMinutes min</td>
+                            <td>
+                                @if (isSubmitted)
+                                {
+                                    if (e.Grade.HasValue && e.IsGradeReleased(Model.ServerNow))
+                                    {
+                                        <partial name="_GradeBadge" model="e" />
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-success">Submitted</span>
+                                    }
+                                }
+                                else if (isOpen)
+                                {
+                                    <span class="badge badge-success">@(e.StartTime.HasValue ? "In progress" : "Open now")</span>
+                                }
+                                else if (isUpcoming)
+                                {
+                                    <span class="badge badge-primary">Upcoming</span>
+                                }
+                                else if (e.StartTime.HasValue)
+                                {
+                                    <span class="badge badge-danger">Time ran out</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger">Missed</span>
+                                }
+                            </td>
+                            <td>
+                                @if (isSubmitted)
+                                {
+                                    <a asp-controller="Grades" asp-action="Review" asp-route-id="@e.ExamID" class="btn btn-outline btn-sm">Review</a>
+                                }
+                                else if (!isActiveStudent)
+                                {
+                                    <span class="text-muted">@Model.Profile.Status</span>
+                                }
+                                else if (isOpen && e.StartTime.HasValue)
+                                {
+                                    <a asp-controller="Exams" asp-action="Take" asp-route-id="@e.ExamID" class="btn btn-primary btn-sm">Resume exam</a>
+                                }
+                                else if (isOpen)
+                                {
+                                    int availableWindowMinutes = Math.Max(1, (int)Math.Floor((e.ExamWindowEnd - Model.ServerNow).TotalMinutes));
+                                    string windowNotice = availableWindowMinutes < e.ExamDurationMinutes
+                                        ? $" Note: The exam window closes in {availableWindowMinutes} minute(s), so you will have {availableWindowMinutes} of {e.ExamDurationMinutes} minutes."
+                                        : "";
+                                    <form asp-controller="Exams" asp-action="Start" method="post"
+                                          data-confirm="Start @e.CourseName (exam #@e.ExamID)? The timer starts right away.@windowNotice">
+                                        <input type="hidden" name="examId" value="@e.ExamID" />
+                                        <button type="submit" class="btn btn-primary btn-sm" data-loading-text="Starting…">Start exam</button>
+                                    </form>
+                                }
+                                else if (isUpcoming)
+                                {
+                                    <span class="text-muted">Opens @e.ExamWindowStart.ToString("MMM dd, HH:mm", CultureInfo.InvariantCulture)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

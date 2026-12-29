@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "Welcome";
+}
+
+<section class="welcome">
+    <div>
+        <img src="~/images/iti-logo-white.png" asp-append-version="true" width="535" height="316" alt="Information Technology Institute (ITI)" class="hero-logo" />
+        <h1>Online exams for ITI tracks and branches</h1>
+        <p class="hero-motto">&ldquo;People develop countries&hellip; We develop people.&rdquo;</p>
+        <a class="btn btn-primary" asp-controller="Account" asp-action="Login">Sign In</a>
+    </div>
+    <partial name="_SheetArt" />
+</section>
+
+<section class="role-grid" aria-label="What you can do here">
+    <article class="card-surface">
+        <span class="kpi-icon tint-green">@Icons.Svg("graduate")</span>
+        <h2>Students</h2>
+        <p class="page-subtitle">Take your exams on time, then see your grades and the correct answers after each exam closes.</p>
+    </article>
+    <article class="card-surface">
+        <span class="kpi-icon tint-sky">@Icons.Svg("book")</span>
+        <h2>Instructors</h2>
+        <p class="page-subtitle">Build a question bank, create exams for your groups, and follow the results.</p>
+    </article>
+    <article class="card-surface">
+        <span class="kpi-icon tint-crimson">@Icons.Svg("building")</span>
+        <h2>Administration</h2>
+        <p class="page-subtitle">Manage branches, tracks, courses, and people, and export reports.</p>
+    </article>
+</section>

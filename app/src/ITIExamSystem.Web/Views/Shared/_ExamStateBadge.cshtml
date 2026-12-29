@@ -1,0 +1,13 @@
+@model ExamState
+@switch (Model)
+{
+    case ExamState.Upcoming:
+        <span class="badge badge-primary">Upcoming</span>
+        break;
+    case ExamState.Active:
+        <span class="badge badge-success">In progress</span>
+        break;
+    default:
+        <span class="badge badge-neutral">Completed</span>
+        break;
+}

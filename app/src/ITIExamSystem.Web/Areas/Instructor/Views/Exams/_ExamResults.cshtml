@@ -1,0 +1,20 @@
+@model ExamAnalyticsSummary
+
+<section class="card-surface">
+    <div class="card-header-row">
+        <h2>Results</h2>
+        <button type="button" data-print class="btn btn-outline btn-sm no-print">Print</button>
+    </div>
+
+    <partial name="_ExamAnalytics" model="Model" />
+
+    @if (Model.QuestionStats.Count > 0)
+    {
+        <details>
+            <summary class="btn btn-outline btn-sm">Accuracy per question (@Model.QuestionStats.Count)</summary>
+            <div class="table-responsive">
+                <partial name="_QuestionAccuracy" model="Model.QuestionStats" />
+            </div>
+        </details>
+    }
+</section>

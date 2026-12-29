@@ -1,0 +1,93 @@
+@using System.Globalization
+@model TakeExamViewModel
+@{
+    ViewData["Title"] = $"Exam #{Model.Exam.ExamID}: {Model.Exam.CourseName}";
+    string storageKey = $"iti_exam_{Model.StudentId}_{Model.Exam.ExamID}";
+    int totalPoints = Model.Questions.Sum(q => q.Points);
+}
+
+<h1 class="sr-only">@Model.Exam.CourseName, timed exam</h1>
+
+<div class="exam-sticky-bar" role="region" aria-label="Time, progress, and questions">
+    <div class="exam-bar-main">
+        <div class="exam-bar-info">
+            <strong>@Model.Exam.CourseName</strong>
+            <span class="exam-bar-meta">
+                <span id="answeredCounter" aria-live="polite">0</span> of @Model.Questions.Count answered,
+                <span id="flaggedCounter">0</span> flagged<span class="hide-mobile">. @Model.Exam.Type exam, @totalPoints points, ends at @Model.Deadline.ToString("HH:mm:ss", CultureInfo.InvariantCulture). @User.Identity?.Name</span>
+            </span>
+        </div>
+        <div id="examCountdown" class="timer-display" role="timer" aria-label="Time left">--:--</div>
+        <button type="submit" form="examSubmitForm" id="manualSubmitBtn" class="btn btn-success">Submit</button>
+    </div>
+    <nav class="question-pills" aria-label="Questions">
+        @for (int i = 0; i < Model.Questions.Count; i++)
+        {
+            var q = Model.Questions[i];
+            <a href="#q-@q.QuestionID"
+               class="q-pill"
+               data-pill-for="@q.QuestionID"
+               data-pill-num="@(i + 1)"
+               aria-label="Question @(i + 1): Unanswered">@(i + 1)</a>
+        }
+    </nav>
+</div>
+
+<div id="timerAriaAlert" class="sr-only" aria-live="assertive"></div>
+
+<div class="exam-tools" role="region" aria-label="View options">
+    <button type="button" class="btn btn-primary btn-sm" data-q-filter="all" aria-pressed="true">All questions</button>
+    <button type="button" class="btn btn-outline btn-sm" data-q-filter="unanswered" aria-pressed="false">Unanswered</button>
+    <button type="button" class="btn btn-outline btn-sm" data-q-filter="flagged" aria-pressed="false">Flagged</button>
+    <button type="button" id="toggleFontSizeBtn" class="btn btn-quiet btn-sm push-end" aria-pressed="false">Large Text</button>
+    <button type="button" class="btn btn-quiet btn-sm" data-theme-toggle aria-pressed="false">Dark mode</button>
+</div>
+
+<form asp-action="Submit"
+      method="post"
+      id="examSubmitForm"
+      data-remaining-seconds="@Model.RemainingSeconds"
+      data-storage-key="@storageKey">
+    <input type="hidden" name="examId" value="@Model.Exam.ExamID" />
+
+    @for (int i = 0; i < Model.Questions.Count; i++)
+    {
+        var q = Model.Questions[i];
+        <article id="q-@q.QuestionID" class="card-surface exam-question-card" data-question-card="@q.QuestionID" data-question-number="@(i + 1)">
+            <div class="card-header-row">
+                <div class="inline-actions">
+                    <h2>Question @(i + 1) of @Model.Questions.Count</h2>
+                    <span class="badge badge-neutral">@(q.QuestionType == "TF" ? "True / False" : "Multiple choice"), @q.Points @(q.Points == 1 ? "pt" : "pts")</span>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm flag-btn" data-flag-for="@q.QuestionID" aria-pressed="false">
+                    Flag for Review
+                </button>
+            </div>
+            <p dir="auto" class="question-text">@q.QuestionText</p>
+
+            <div role="radiogroup" aria-label="Choices for question @(i + 1)">
+                @foreach (var ch in q.Choices)
+                {
+                    <label class="choice-option">
+                        <input type="radio"
+                               name="answers[@q.QuestionID]"
+                               value="@ch.ChoiceNo"
+                               data-question-id="@q.QuestionID" />
+                        <span dir="auto"><strong>(@ch.ChoiceNo)</strong> @ch.ChoiceText</span>
+                    </label>
+                }
+            </div>
+        </article>
+    }
+
+    <div class="card-surface exam-finish">
+        <p class="page-subtitle">
+            Your answers are kept on this device if the page reloads. They reach your instructor only when you submit.
+        </p>
+        <button type="submit" id="bottomSubmitBtn" class="btn btn-success">Submit final answers</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/exam-timer.js" asp-append-version="true"></script>
+}

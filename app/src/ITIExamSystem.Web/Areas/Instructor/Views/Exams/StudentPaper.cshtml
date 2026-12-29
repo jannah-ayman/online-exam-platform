@@ -1,0 +1,32 @@
+@using System.Globalization
+@model StudentPaperReviewViewModel
+@{
+    ViewData["Title"] = $"Answers of {Model.StudentExam.StudentName}";
+}
+
+<div class="page-header">
+    <div>
+        <h1>@Model.StudentExam.StudentName: answers</h1>
+        <p class="page-subtitle">
+            Exam #@Model.Exam.ExamID (@Model.Exam.CourseName, @Model.Exam.Type). Grade: <strong>@(Model.StudentExam.Grade.HasValue ? $"{Model.StudentExam.Grade.Value.ToString("0.00", CultureInfo.InvariantCulture)}%" : "not graded")</strong>
+        </p>
+    </div>
+    <div class="inline-actions no-print">
+        <button type="button" data-print class="btn btn-outline">Print</button>
+        <a asp-action="Manage" asp-route-id="@Model.Exam.ExamID" class="btn btn-quiet">Back to exam</a>
+    </div>
+</div>
+
+@if (Model.Exam.GetState(Model.ServerNow) != ExamState.Completed)
+{
+    <div class="alert alert-warning" role="status">
+        The correct answers and points appear after the exam closes at @Model.Exam.End_Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture).
+    </div>
+}
+
+<section class="card-surface">
+    <div class="card-header-row">
+        <h2>Answers (@Model.AnswerSheet.Count(r => r.ChoiceNo.HasValue) of @Model.AnswerSheet.Count answered)</h2>
+    </div>
+    <partial name="_AnswerSheet" model="Model.AnswerSheet" />
+</section>

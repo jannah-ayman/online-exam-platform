@@ -1,0 +1,188 @@
+@using System.Globalization
+@model AdminExamsViewModel
+@{
+    ViewData["Title"] = "Exams";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Exams</h1>
+        <p class="page-subtitle">Every exam in all branches, with its results.</p>
+    </div>
+    <div class="inline-actions no-print">
+        <button type="button" data-print class="btn btn-outline">Print</button>
+    </div>
+</div>
+
+<section class="card-surface no-print">
+    <form method="get" class="filter-toolbar filter-bar">
+        <label for="adminExamSearch" class="sr-only">Search course or exam number</label>
+        <input id="adminExamSearch" name="q" value="@Model.SearchQuery" class="form-control" placeholder="Search course or exam number…" />
+
+        <label for="adminExamCourseFilter" class="sr-only">Filter by course</label>
+        <select id="adminExamCourseFilter" name="courseId" class="form-select">
+            <option value="">All courses</option>
+            @foreach (var c in Model.Courses)
+            {
+                <option value="@c.CourseID" selected="@(Model.FilterCourseId == c.CourseID)">@c.Name</option>
+            }
+        </select>
+
+        <label for="adminExamTypeFilter" class="sr-only">Filter by exam type</label>
+        <select id="adminExamTypeFilter" name="type" class="form-select">
+            <option value="">All types</option>
+            <option value="Normal" selected="@(Model.FilterType == "Normal")">Normal</option>
+            <option value="Corrective" selected="@(Model.FilterType == "Corrective")">Corrective</option>
+        </select>
+
+        <label for="adminExamStateFilter" class="sr-only">Filter by exam state</label>
+        <select id="adminExamStateFilter" name="state" class="form-select">
+            <option value="">Any state</option>
+            <option value="active" selected="@(Model.FilterState == "active")">In progress</option>
+            <option value="upcoming" selected="@(Model.FilterState == "upcoming")">Upcoming</option>
+            <option value="completed" selected="@(Model.FilterState == "completed")">Completed</option>
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+        <a asp-action="Index" class="btn btn-quiet btn-sm">Clear</a>
+    </form>
+
+    @if (Model.Exams.Count == 0)
+    {
+        <p class="empty-state">No exam matches these filters. Clear them to see all exams.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Exam</th>
+                        <th scope="col">Course</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">State</th>
+                        <th scope="col">Opens</th>
+                        <th scope="col">Duration</th>
+                        <th scope="col">Questions</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Exams)
+                    {
+                        <tr>
+                            <td><strong>#@e.ExamID</strong></td>
+                            <td>@e.CourseName</td>
+                            <td><span class="badge @(e.Type == "Corrective" ? "badge-warning" : "badge-primary")">@e.Type</span></td>
+                            <td><partial name="_ExamStateBadge" model="e.GetState(Model.ServerNow)" /></td>
+                            <td class="nowrap">@e.Start_Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)<br /><small>to @e.End_Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</small></td>
+                            <td>@e.Duration min</td>
+                            <td>@e.QuestionsCount<br /><small>@e.TotalExamPoints pts</small></td>
+                            <td><partial name="_SubmittedCount" model="e" /></td>
+                            <td>
+                                <div class="inline-actions">
+                                    <a asp-action="Index"
+                                       asp-route-courseId="@Model.FilterCourseId"
+                                       asp-route-type="@Model.FilterType"
+                                       asp-route-state="@Model.FilterState"
+                                       asp-route-q="@Model.SearchQuery"
+                                       asp-route-inspectExamId="@e.ExamID"
+                                       asp-fragment="results"
+                                       class="btn btn-outline btn-sm">Results</a>
+                                    <a asp-action="ExportExamCsv" asp-route-examId="@e.ExamID" class="btn btn-quiet btn-sm">CSV</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (Model.InspectedExam is not null && Model.InspectedAnalytics is not null)
+{
+    var ex = Model.InspectedExam;
+    var an = Model.InspectedAnalytics;
+
+    <section class="card-surface" id="results">
+        <div class="card-header-row">
+            <div>
+                <h2>@ex.CourseName, exam #@ex.ExamID (@ex.Type)</h2>
+                <p class="page-subtitle">@ex.Start_Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) to @ex.End_Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), @ex.Duration minutes</p>
+            </div>
+            <div class="inline-actions no-print">
+                @if (Model.ServerNow >= ex.Start_Date && Model.HasPendingAttempts)
+                {
+                    <form asp-action="CloseExpired" method="post" data-confirm="Close every expired attempt of exam #@ex.ExamID that was not submitted, with grade 0?">
+                        <input type="hidden" name="examId" value="@ex.ExamID" />
+                        <button type="submit" class="btn btn-outline btn-sm">Close expired attempts</button>
+                    </form>
+                }
+                <a asp-action="ExportExamCsv" asp-route-examId="@ex.ExamID" class="btn btn-outline btn-sm">Export grades (CSV)</a>
+            </div>
+        </div>
+
+        <partial name="_ExamAnalytics" model="an" />
+
+        @if (an.QuestionStats.Count > 0)
+        {
+            <h3>Accuracy per question, hardest first</h3>
+            <div class="table-responsive">
+                <partial name="_QuestionAccuracy" model="an.QuestionStats" />
+            </div>
+        }
+
+        <h3 id="roster">Students (@Model.RosterPage.TotalCount)</h3>
+        <form method="get" action="@Url.Action("Index")#roster" class="filter-toolbar filter-bar">
+            <input type="hidden" name="courseId" value="@Model.FilterCourseId" />
+            <input type="hidden" name="type" value="@Model.FilterType" />
+            <input type="hidden" name="state" value="@Model.FilterState" />
+            <input type="hidden" name="q" value="@Model.SearchQuery" />
+            <input type="hidden" name="inspectExamId" value="@ex.ExamID" />
+            <label for="adminRosterSearch" class="sr-only">Search student name or number</label>
+            <input id="adminRosterSearch" name="rosterSearch" type="search" value="@Model.RosterSearch" class="form-control" placeholder="Search name or number…" />
+            <button type="submit" class="btn btn-outline btn-sm">Search</button>
+        </form>
+        @if (Model.InspectedRoster.Count == 0)
+        {
+            <p class="empty-state">@(Model.RosterSearch is null ? "No students are registered for this exam yet." : "No student matches this search.")</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Student</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Started</th>
+                            <th scope="col">Submitted</th>
+                            <th scope="col">Grade</th>
+                            <th scope="col" class="no-print">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.InspectedRoster)
+                        {
+                            <tr>
+                                <td><div class="person"><span class="avatar" aria-hidden="true">@Icons.Initials(r.StudentName)</span><span><strong>@r.StudentName</strong> (#@r.StudentID)</span></div></td>
+                                <td><span class="badge badge-neutral">@r.StudentStatus</span></td>
+                                <td class="nowrap">@(r.StartTime?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "—")</td>
+                                <td class="nowrap">@(r.SubmitTime?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "—")</td>
+                                <td><partial name="_GradeBadge" model="r" /></td>
+                                <td class="no-print">
+                                    @if (r.SubmitTime.HasValue)
+                                    {
+                                        <a asp-controller="Reports" asp-action="Index" asp-route-report="student-answers" asp-route-studentId="@r.StudentID" asp-route-examId="@ex.ExamID" class="btn btn-outline btn-sm">View answers</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Pager" model="Model.RosterPage" />
+        }
+    </section>
+}

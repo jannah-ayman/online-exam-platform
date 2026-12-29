@@ -1,0 +1,103 @@
+@using System.Text.Json
+@model ExamManageViewModel
+
+<section class="card-surface">
+    <div class="card-header-row">
+        <h2>Questions (@Model.ExamQuestions.Count)</h2>
+    </div>
+
+    @if (!Model.IsLocked && Model.AvailableCourseQuestions.Count > 0)
+    {
+        <form asp-action="AddQuestion" method="post" class="filter-toolbar no-print">
+            <input type="hidden" name="examId" value="@Model.Exam.ExamID" />
+            <label class="form-label" for="addQuestionSelect">Add from the bank</label>
+            <select id="addQuestionSelect" name="questionId" class="form-select grow" required>
+                @foreach (var q in Model.AvailableCourseQuestions)
+                {
+                    <option value="@q.QuestionID">#@q.QuestionID (@q.Type, @q.Points pts) @q.QuestionText</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary">Add to exam</button>
+        </form>
+    }
+
+    @if (Model.ExamQuestions.Count == 0)
+    {
+        <p class="empty-state">@(Model.AvailableCourseQuestions.Count > 0 ? "No questions yet. Pick one above and add it." : "No questions yet, and the bank has no questions for this course. Add some in the question bank first.")</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">#</th>
+                        <th scope="col">Question</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Points</th>
+                        @if (!Model.IsLocked)
+                        {
+                            <th scope="col">Actions</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.ExamQuestions.Count; i++)
+                    {
+                        var eq = Model.ExamQuestions[i];
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td dir="auto"><strong>#@eq.QuestionID</strong> @eq.QuestionText</td>
+                            <td><span class="badge badge-neutral">@eq.QuestionType</span></td>
+                            <td>@eq.QuestionPoints pts</td>
+                            @if (!Model.IsLocked)
+                            {
+                                <td>
+                                    <div class="inline-actions">
+                                        @if (Model.AvailableCourseQuestions.Count > 0)
+                                        {
+                                            <button type="button" class="btn btn-outline btn-sm" data-dialog="replaceDialog" data-mode="replace"
+                                                    data-values="@JsonSerializer.Serialize(new { examId = Model.Exam.ExamID, oldQuestionId = eq.QuestionID })">Replace</button>
+                                        }
+                                        <form asp-action="RemoveQuestion" method="post" data-confirm="Remove question #@eq.QuestionID from this exam?">
+                                            <input type="hidden" name="examId" value="@Model.Exam.ExamID" />
+                                            <input type="hidden" name="questionId" value="@eq.QuestionID" />
+                                            <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (!Model.IsLocked && Model.AvailableCourseQuestions.Count > 0)
+{
+    <dialog id="replaceDialog" class="editor-dialog" aria-labelledby="replaceDialogTitle"
+            data-replace-title="Replace question" data-replace-url="@Url.Action("ReplaceQuestion")">
+        <form asp-action="ReplaceQuestion" method="post">
+            <input type="hidden" name="examId" />
+            <input type="hidden" name="oldQuestionId" />
+            <div class="dialog-header">
+                <h2 id="replaceDialogTitle">Replace question</h2>
+                <button type="button" class="btn btn-quiet btn-sm" data-dialog-close>Close</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="replaceNewQuestion">Use this question instead</label>
+                <select id="replaceNewQuestion" name="newQuestionId" class="form-select" required>
+                    @foreach (var q in Model.AvailableCourseQuestions)
+                    {
+                        <option value="@q.QuestionID">#@q.QuestionID (@q.Type, @q.Points pts) @q.QuestionText</option>
+                    }
+                </select>
+            </div>
+            <div class="dialog-actions">
+                <button type="submit" class="btn btn-primary">Replace question</button>
+            </div>
+        </form>
+    </dialog>
+}

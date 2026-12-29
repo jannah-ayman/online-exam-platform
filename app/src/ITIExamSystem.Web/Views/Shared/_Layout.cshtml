@@ -1,0 +1,149 @@
+@using System.Security.Claims
+@{
+    bool isAuthenticated = User.Identity?.IsAuthenticated == true;
+    string role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+    string userName = User.FindFirstValue(ClaimTypes.Name) ?? "";
+    string currentArea = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
+    string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+
+    // One row per sidebar link: controller, label, icon name (Icons.cs)
+    (string Controller, string Label, string Icon)[] navLinks = role switch
+    {
+        AppRoles.Admin =>
+        [
+            ("Dashboard", "Dashboard", "grid"),
+            ("Branches", "Branches", "building"),
+            ("Tracks", "Tracks", "layers"),
+            ("Courses", "Courses", "book"),
+            ("Instructors", "Instructors", "people"),
+            ("Students", "Students", "graduate"),
+            ("Exams", "Exams", "calendar"),
+            ("Reports", "Reports", "report")
+        ],
+        AppRoles.Instructor =>
+        [
+            ("Dashboard", "My courses", "grid"),
+            ("Topics", "Topics", "book"),
+            ("Questions", "Question bank", "question"),
+            ("Exams", "Exams", "calendar")
+        ],
+        AppRoles.Student =>
+        [
+            ("Dashboard", "My exams", "grid"),
+            ("Grades", "Grades", "check")
+        ],
+        _ => []
+    };
+}
+<!DOCTYPE html>
+<html lang="en-US" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#EEF2FA" id="metaThemeColor" />
+    <title>@ViewData["Title"] - ITI Examination System</title>
+    <link rel="icon" type="image/png" href="~/images/iti-logo.png" asp-append-version="true" />
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <div class="app-shell">
+        @if (isAuthenticated)
+        {
+            <aside class="sidebar" aria-label="Main navigation">
+                <div class="sidebar-header-bar">
+                    <a class="sidebar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                        <img src="~/images/iti-logo-white.png" asp-append-version="true" width="535" height="316" alt="ITI home" class="sidebar-logo" />
+                    </a>
+                    <button type="button" id="mobileNavToggle" class="btn btn-sm mobile-nav-toggle"
+                            aria-expanded="false" aria-controls="sidebarMenu">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M3 6h18M3 12h18M3 18h18" />
+                        </svg>
+                        <span>Menu</span>
+                    </button>
+                </div>
+
+                <div id="sidebarMenu" class="sidebar-menu">
+                    <nav class="sidebar-nav" aria-label="Pages">
+                        @foreach (var link in navLinks)
+                        {
+                            bool isCurrent = currentArea == role && currentController == link.Controller;
+                            <a class="nav-item-link" aria-current="@(isCurrent ? "page" : null)"
+                               asp-area="@role" asp-controller="@link.Controller" asp-action="Index">
+                                @Icons.Svg(link.Icon)
+                                <span>@link.Label</span>
+                            </a>
+                        }
+                    </nav>
+
+                    <div class="sidebar-account">
+                        <div class="account-name">
+                            <span class="avatar" aria-hidden="true">@Icons.Initials(userName)</span>
+                            <p><strong>@userName</strong><br />@role</p>
+                        </div>
+                        @if (role != AppRoles.Admin)
+                        {
+                            <a class="nav-item-link" aria-current="@(currentController == "Account" ? "page" : null)" asp-area="" asp-controller="Account" asp-action="Profile">@Icons.Svg("user")<span>My profile</span></a>
+                        }
+                        <button type="button" class="nav-item-link" data-theme-toggle aria-pressed="false">@Icons.Svg("moon")<span>Dark mode</span></button>
+                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" data-logout-form="true">
+                            <button type="submit" class="nav-item-link" data-no-loading>@Icons.Svg("exit")<span>Sign Out</span></button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
+        }
+
+        <div class="main-wrapper">
+            @if (!isAuthenticated)
+            {
+                <header class="topbar">
+                    <a class="topbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                        <img src="~/images/iti-logo.png" asp-append-version="true" width="322" height="322" alt="" class="topbar-logo iti-logo-light" />
+                        <img src="~/images/iti-logo-white.png" asp-append-version="true" width="535" height="316" alt="" class="topbar-logo iti-logo-dark" />
+                        <strong>ITI Examination System</strong>
+                    </a>
+                    <div class="inline-actions">
+                        <button type="button" class="btn btn-quiet btn-sm" data-theme-toggle aria-pressed="false">Dark mode</button>
+                        @if (currentController != "Account")
+                        {
+                            <a class="btn btn-outline btn-sm" asp-area="" asp-controller="Account" asp-action="Login">Sign In</a>
+                        }
+                    </div>
+                </header>
+            }
+
+            <main id="main-content" class="content-container">
+                <div class="print-letterhead" aria-hidden="true">
+                    <img src="~/images/iti-logo.png" asp-append-version="true" width="322" height="322" alt="" />
+                    <div>
+                        <strong>Information Technology Institute (ITI)</strong>
+                        Ministry of Communications and Information Technology, Online Examination System
+                    </div>
+                    <div class="print-meta">
+                        <div>Printed: @DateTime.Now.ToString("yyyy-MM-dd HH:mm")</div>
+                        <div>@ViewData["Title"]</div>
+                    </div>
+                </div>
+
+                @if (TempData["Success"] is string successMsg)
+                {
+                    <div class="alert alert-success" role="status" aria-live="polite">@successMsg</div>
+                }
+                @if (TempData["Error"] is string errorMsg)
+                {
+                    <div class="alert alert-danger" role="alert" aria-live="assertive">@errorMsg</div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

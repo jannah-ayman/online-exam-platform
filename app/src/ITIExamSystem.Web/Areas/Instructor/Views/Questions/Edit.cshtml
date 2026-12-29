@@ -1,0 +1,64 @@
+@model QuestionEditViewModel
+@{
+    ViewData["Title"] = $"Edit question #{Model.Question.QuestionID}";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Edit question #@Model.Question.QuestionID</h1>
+        <p class="page-subtitle">A question can no longer change once an exam that uses it has started.</p>
+    </div>
+    <a asp-action="Index" asp-route-courseId="@Model.Question.CourseID" class="btn btn-quiet">Back to question bank</a>
+</div>
+
+<section class="card-surface">
+    <form asp-action="Edit" method="post">
+        <input type="hidden" name="questionId" value="@Model.Question.QuestionID" />
+
+        <div class="grid-form">
+            <div class="form-group">
+                <label class="form-label" for="editCourse">Course</label>
+                <select id="editCourse" name="courseId" class="form-select" required>
+                    @foreach (var c in Model.AssignedCourses)
+                    {
+                        <option value="@c.CourseID" selected="@(c.CourseID == Model.Question.CourseID)">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="editQuestionType">Question type</label>
+                <input id="editQuestionType" value="@Model.Question.Type (cannot change)" class="form-control" disabled />
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="editPoints">Points</label>
+                <input id="editPoints" name="points" type="number" min="1" max="100" value="@Model.Question.Points" class="form-control" required />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="editText">Question text</label>
+            <textarea id="editText" name="text" dir="auto" maxlength="1000" class="form-control" required>@Model.Question.QuestionText</textarea>
+        </div>
+
+        <fieldset class="choice-fieldset">
+            <legend>Choices: mark the correct one</legend>
+            @foreach (var ch in Model.Choices)
+            {
+                <div class="choice-row-input">
+                    <input type="hidden" name="choiceNos" value="@ch.ChoiceNo" />
+                    <label class="choice-correct">
+                        <input type="radio" name="correctChoiceNo" value="@ch.ChoiceNo" checked="@ch.IsCorrect" />
+                        <span>Choice @ch.ChoiceNo</span>
+                    </label>
+                    <label for="editChoiceText_@ch.ChoiceNo" class="sr-only">Text of choice @ch.ChoiceNo</label>
+                    <input id="editChoiceText_@ch.ChoiceNo" name="choiceTexts" dir="auto" maxlength="500" value="@ch.ChoiceText" class="form-control" required />
+                </div>
+            }
+        </fieldset>
+
+        <div class="inline-actions">
+            <button type="submit" class="btn btn-primary" data-loading-text="Saving…">Save changes</button>
+            <a asp-action="Index" asp-route-courseId="@Model.Question.CourseID" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</section>
