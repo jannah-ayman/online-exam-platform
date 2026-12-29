@@ -1,7 +1,6 @@
 # Local files that stay out of the repository
 Examination system(Project)_9M.doc
 final_sc*.sql
-ITI_Exam_System/
 ACCOUNTS.txt
 *.zip
 
@@ -19,7 +18,6 @@ TestResults/
 *.log
 
 # Settings with passwords or a personal server
-appsettings.*.local.json
 .env
 
 # Office and draw.io leftovers
