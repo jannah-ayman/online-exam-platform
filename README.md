@@ -222,34 +222,26 @@ In PowerShell, from the repository folder:
 
 ```powershell
 cd app
-dotnet build
+dotnet run --project src/ITIExamSystem.Web
 ```
 
-Choose an administrator password. Only its hash is saved, on your
-computer and outside the repository:
-
-```powershell
-Add-Type -Path "$HOME\.nuget\packages\bcrypt.net-next\4.2.0\lib\net462\BCrypt-Net-Next.dll"
-$hash = [BCrypt.Net.BCrypt]::HashPassword((Read-Host "Administrator password"), 12)
-dotnet user-secrets set "AdminAccount:PasswordHash" $hash --project src/ITIExamSystem.Web
-```
-
-If your SQL Server is not the default instance, set its name too. This
-example is for SQL Server Express:
+Only if your SQL Server is not the default instance, set its name before
+you run the site. This example is for SQL Server Express:
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=db87568;Trusted_Connection=True;TrustServerCertificate=True;" --project src/ITIExamSystem.Web
 ```
 
-Start the site, open <http://localhost:5222> and sign in as
-`admin@iti.gov.eg`:
+Open <http://localhost:5222> and sign in:
 
-```powershell
-dotnet run --project src/ITIExamSystem.Web
-```
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@iti.gov.eg` | `Admin@ITI2026` |
+| Instructor | Any email from the admin's **Instructors** page | `Test@123` |
+| Student | Any email from the admin's **Students** page | `Test@123` |
 
-To sign in as an instructor or a student, set a new password for that
-account from the admin pages first.
+These are demo passwords for running the project on your own computer.
+Change them before you put the site online.
 
 ### 3. Open the reports
 

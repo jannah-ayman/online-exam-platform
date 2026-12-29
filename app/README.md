@@ -18,13 +18,13 @@ To run it, follow [Getting started](../README.md#getting-started).
 ## Settings
 
 Defaults are in `src/ITIExamSystem.Web/appsettings.json`. Keep your own
-values, and every password hash, in user secrets so they are never committed.
+values in user secrets, which override the defaults and are never committed.
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `ConnectionStrings:DefaultConnection` | `Server=.`, `Database=db87568` | The database. The app never creates or changes its structure |
 | `AdminAccount:Email` | `admin@iti.gov.eg` | The administrator's sign-in email |
-| `AdminAccount:PasswordHash` | not set | BCrypt hash. Administrator sign-in is off until you set it |
+| `AdminAccount:PasswordHash` | demo password, in `appsettings.Development.json` only | BCrypt hash. Outside development, administrator sign-in is off until you set your own |
 | `Exams:AutoCloseExpired` | `false` | When `true`, the app checks every 5 minutes and closes expired attempts with grade 0 |
 
 Before you turn on `Exams:AutoCloseExpired`, note that the backup has
