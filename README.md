@@ -175,7 +175,7 @@ The exam workflow procedures:
 
 ## Reports
 
-Six Report Builder reports in `Reports/`. The admin pages of the
+Six Report Builder reports in `reports/`. The admin pages of the
 application show the same six reports, with CSV export and printing.
 
 | Report | Shows | Procedure |
@@ -199,7 +199,7 @@ application show the same six reports, with CSV export and printing.
 | `docs/Relational-Schema.png` | Relational schema |
 | `docs/database-dictionary.pdf` | Database Dictionary, updated 29 December 2026 |
 | `docs/demo.mp4` | Demo video |
-| `Reports/` | The six Report Builder reports |
+| `reports/` | The six Report Builder reports |
 
 ---
 
@@ -253,7 +253,7 @@ account from the admin pages first.
 
 ### 3. Open the reports
 
-Open the files in `Reports/` with Report Builder. They connect to
+Open the files in `reports/` with Report Builder. They connect to
 `.\SQLExpress`; if your server has another name, change the data source.
 
 ## Contributors
