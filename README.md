@@ -7,24 +7,22 @@ operation, from generating an exam to correcting it, runs through
 stored procedures. This repository contains the application, the
 database backup, the documentation and the reports.
 
-- **Application:** ASP.NET Core MVC (.NET 10) with Dapper — 78 automated
-  tests
-- **Database:** SQL Server — 15 tables, 64 stored procedures
-  (52 CRUD, 6 core procedures in `dbo`, 6 reports in `Report`)
+- **Application:** ASP.NET Core MVC (.NET 10)
+- **Database:** SQL Server
 - **Reports:** six Report Builder reports (`.rdl`)
-- **Seeded data:** 600 students, 505 questions, 40 exams
+- **Seeded data:** Students, instructors, questions, exams
 
 ## Table of contents
 
 - [Demo video](#demo-video)
+- [Repository contents](#repository-contents)
+- [Getting started](#getting-started)
 - [Application](#application)
 - [Database](#database): [ERD](#entity-relationship-diagram),
   [relational schema](#relational-schema), [tables](#tables),
   [stored procedures](#stored-procedures)
 - [Business rules](#business-rules)
 - [Reports](#reports)
-- [Repository contents](#repository-contents)
-- [Getting started](#getting-started)
 - [Contributors](#contributors)
 
 ---
@@ -33,10 +31,65 @@ database backup, the documentation and the reports.
 
 https://github.com/user-attachments/assets/426cbc7c-0654-4706-b4c4-14a80a26db19
 
-A 90-second tour of what the admin, the instructor and the student can do,
-with Arabic narration and subtitles. You can also download
-[docs/demo.mp4](docs/demo.mp4). It was recorded shortly before the last
-interface changes, so a few labels differ.
+You can also download
+[docs/demo.mp4](docs/demo.mp4).
+
+---
+
+## Repository contents
+
+| Path | What it is |
+|---|---|
+| `app/` | The source code for the web application |
+| `database/backup/` | The latest database backup |
+| `docs/` | Entity-relationship diagram, Relational schema, Database Dictionary, Demo video |
+| `reports/` | The six Report Builder reports |
+
+---
+
+## Getting started
+
+You need SQL Server 2025, SQL Server Management Studio (SSMS) and the
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+The backup was taken on SQL Server 2025 and cannot be restored on an
+older version.
+
+### 1. Restore the database
+
+1. In SSMS, right-click **Databases** and choose **Restore Database**.
+2. Choose **Device**, add `database/backup/online-examination-system.bak`.
+3. Restore it as `db87568`, the name the application and the reports use.
+
+### 2. Run the application
+
+In PowerShell, from the repository folder:
+
+```powershell
+cd app
+dotnet run --project src/ITIExamSystem.Web
+```
+
+Only if your SQL Server is not the default instance, set its name before
+you run the site. This example is for SQL Server Express:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=db87568;Trusted_Connection=True;TrustServerCertificate=True;" --project src/ITIExamSystem.Web
+```
+
+Open <http://localhost:5222> and sign in:
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@iti.gov.eg` | `Admin@ITI2026` |
+| Instructor | Any email from the admin's **Instructors** page | `Test@123` |
+| Student | Any email from the admin's **Students** page | `Test@123` |
+
+These are demo passwords for running the project on a local computer.
+
+### 3. Open the reports
+
+Open the files in `reports/` with Report Builder. They connect to
+`.\SQLExpress`; if your server has another name, change the data source.
 
 ---
 
@@ -52,16 +105,11 @@ and Dapper. Each role has its own pages:
 | **Student** | Take timed exams, flag questions for review, and submit; see grades and correct answers after the exam closes; print a transcript |
 
 - **Data access:** every change to the data goes through a stored procedure.
-  The app calls 63 of the 64 procedures and never changes the database
-  structure.
 - **Exam timer:** it follows the server's clock and submits the answers when
   the time runs out. Answers are kept on the device if the page reloads.
 - **Security:** BCrypt password hashes, role-based access, a limit on
   sign-in attempts, and anti-forgery protection on every form.
 - **Interface:** light and dark mode, phone layout, and printing.
-
-The structure, settings and tests are described in
-[app/README.md](app/README.md).
 
 ---
 
@@ -92,9 +140,6 @@ and constraint.
 ### Relational schema
 
 [![Relational schema](docs/Relational-Schema.png)](docs/Relational-Schema.png)
-
-In both diagrams the password attribute is named `Password`. The column in
-the database is `PasswordHash`, and it holds only a hash.
 
 ### Tables
 
@@ -188,65 +233,6 @@ application show the same six reports, with CSV export and printing.
 | `GetStudentExamAnswers.rdl` | A student's answers in an exam, with points, marked right or wrong | `SP_GetStudentExamAnswers` |
 
 ---
-
-## Repository contents
-
-| Path | What it is |
-|---|---|
-| `app/` | The web application: source code and tests |
-| `database/backup/` | The database backup, 25 December 2026 |
-| `docs/ERD.png` | Entity-relationship diagram |
-| `docs/Relational-Schema.png` | Relational schema |
-| `docs/database-dictionary.pdf` | Database Dictionary, updated 29 December 2026 |
-| `docs/demo.mp4` | Demo video |
-| `reports/` | The six Report Builder reports |
-
----
-
-## Getting started
-
-You need SQL Server 2025, SQL Server Management Studio (SSMS) and the
-[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
-The backup was taken on SQL Server 2025 and cannot be restored on an
-older version.
-
-### 1. Restore the database
-
-1. In SSMS, right-click **Databases** and choose **Restore Database**.
-2. Choose **Device**, add `database/backup/online-examination-system.bak`.
-3. Restore it as `db87568`, the name the application and the reports use.
-
-### 2. Run the application
-
-In PowerShell, from the repository folder:
-
-```powershell
-cd app
-dotnet run --project src/ITIExamSystem.Web
-```
-
-Only if your SQL Server is not the default instance, set its name before
-you run the site. This example is for SQL Server Express:
-
-```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=db87568;Trusted_Connection=True;TrustServerCertificate=True;" --project src/ITIExamSystem.Web
-```
-
-Open <http://localhost:5222> and sign in:
-
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@iti.gov.eg` | `Admin@ITI2026` |
-| Instructor | Any email from the admin's **Instructors** page | `Test@123` |
-| Student | Any email from the admin's **Students** page | `Test@123` |
-
-These are demo passwords for running the project on your own computer.
-Change them before you put the site online.
-
-### 3. Open the reports
-
-Open the files in `reports/` with Report Builder. They connect to
-`.\SQLExpress`; if your server has another name, change the data source.
 
 ## Contributors
 
